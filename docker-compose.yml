@@ -1,0 +1,62 @@
+services:
+  gost:
+    build: .
+    image: gost:latest
+    command: ["-addr=0.0.0.0:8787", "-open=false"]
+    ports:
+      - "${GOST_PORT:-8787}:8787"
+    environment:
+      GOST_ADDR: 0.0.0.0:8787
+      GOST_OPEN: "false"
+      GOST_TRUST_PROXY: "${GOST_TRUST_PROXY:-false}"
+      GOST_MAX_SESSIONS: "${GOST_MAX_SESSIONS:-1000}"
+      GOST_MAX_SESSIONS_PER_IP: "${GOST_MAX_SESSIONS_PER_IP:-8}"
+      GOST_SESSION_TTL: "${GOST_SESSION_TTL:-12h}"
+      GOST_SESSION_IDLE_SLEEP: "${GOST_SESSION_IDLE_SLEEP:-5m}"
+      GOST_SESSION_SECRET: "${GOST_SESSION_SECRET:-}"
+      GOST_SESSION_CREATES_PER_MINUTE_PER_IP: "${GOST_SESSION_CREATES_PER_MINUTE_PER_IP:-10}"
+      GOST_CHECKS_PER_MINUTE_PER_SESSION: "${GOST_CHECKS_PER_MINUTE_PER_SESSION:-60}"
+      GOST_CHECKS_PER_MINUTE_PER_IP: "${GOST_CHECKS_PER_MINUTE_PER_IP:-120}"
+      GOST_PINGS_PER_MINUTE_PER_SESSION: "${GOST_PINGS_PER_MINUTE_PER_SESSION:-120}"
+      GOST_RATE_LIMIT_MAX_KEYS: "${GOST_RATE_LIMIT_MAX_KEYS:-10000}"
+      GOST_MAX_CONCURRENT_CHECKS: "${GOST_MAX_CONCURRENT_CHECKS:-8}"
+      GOST_MAX_CODE_BYTES: "${GOST_MAX_CODE_BYTES:-262144}"
+      GOST_MAX_BODY_BYTES: "${GOST_MAX_BODY_BYTES:-266240}"
+      GOST_MAX_OUTPUT_BYTES: "${GOST_MAX_OUTPUT_BYTES:-65536}"
+      GOST_MAX_CHECK_DURATION: "${GOST_MAX_CHECK_DURATION:-30s}"
+      GOST_COMMAND_TIMEOUT: "${GOST_COMMAND_TIMEOUT:-25s}"
+      GOST_TEST_TIMEOUT: "${GOST_TEST_TIMEOUT:-8s}"
+      GOST_RACE_TEST_TIMEOUT: "${GOST_RACE_TEST_TIMEOUT:-10s}"
+      GOST_MAX_GO_THREADS: "${GOST_MAX_GO_THREADS:-2}"
+      GOST_TMPDIR: /tmp/gost/checks
+      GOST_GOCACHE: /tmp/gost/gocache
+      GOST_GOMODCACHE: /tmp/gost/gomodcache
+      TMPDIR: /tmp
+      GOTMPDIR: /tmp
+      GOCACHE: /tmp/gost/gocache
+      GOMODCACHE: /tmp/gost/gomodcache
+      GOTOOLCHAIN: local
+      GOPROXY: off
+      GOSUMDB: off
+      GOWORK: off
+      GO111MODULE: on
+      GOENV: off
+    tmpfs:
+      - /tmp:exec,nosuid,nodev,size=128m,mode=1777
+      - /tmp/gost:exec,nosuid,nodev,size=512m,mode=1777
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 1.0
+    restart: unless-stopped
+    stop_grace_period: 15s
+    networks:
+      - gost
+
+networks:
+  gost: {}

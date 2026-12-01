@@ -1,0 +1,14 @@
+.git
+.github
+.DS_Store
+gost
+gost.exe
+tmp/
+dist/
+*.test
+*.out
+*.log
+coverage.*
+node_modules/
+.env
+.env.*

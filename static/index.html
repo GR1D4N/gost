@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>gost — тренажёр синтаксиса Go</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <button class="brand" id="brandBtn" type="button" aria-label="Вернуться в меню">
+      <span class="brand-word">gost<span class="brand-dot">.</span></span>
+      <span class="brand-caption">go syntax trainer</span>
+    </button>
+
+    <div class="train-meta hidden" id="trainMeta">
+      <div class="meta-line">
+        <span class="meta-topic" id="metaTopic">Общая тренировка</span>
+        <span class="meta-sep">/</span>
+        <span class="meta-count" id="metaCount">Задание 1 из 10</span>
+      </div>
+      <div class="progress" id="progress" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+
+    <div class="top-actions">
+      <div class="timer-pill hidden" id="timerPill">
+        <span class="timer-dot"></span>
+        <span id="timerValue">00:00</span>
+      </div>
+      <button class="btn btn-quiet hidden" id="finishBtn" type="button">Закончить тренировку</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== СТАРТ ===================== -->
+    <section class="screen screen-start" id="screenStart">
+      <div class="start-wrap">
+        <div class="hero">
+          <h1>Пиши код.<br><span class="gradient-text">Тренируй синтаксис.</span></h1>
+          <p class="hero-sub">Случайные задания по темам, таймер на каждое и статистика после сессии. Компилятор проверит решение — без регистрации и облаков.</p>
+        </div>
+
+        <div class="config-row">
+          <div class="config-block">
+            <span class="config-label">Длина сессии</span>
+            <div class="segmented" id="sizeOptions" role="group" aria-label="Количество заданий">
+              <button type="button" data-size="5">5</button>
+              <button type="button" data-size="10" class="active">10</button>
+              <button type="button" data-size="15">15</button>
+              <button type="button" data-size="20">20</button>
+              <button type="button" data-size="infinite" aria-label="Бесконечная тренировка">∞</button>
+            </div>
+          </div>
+          <p class="config-note">Можно закончить раньше — кнопка <span class="inline-key">Закончить тренировку</span> покажет статистику.</p>
+        </div>
+
+        <div class="section-head">
+          <h2>Выбери раздел</h2>
+          <span class="muted">11 тем + общая тренировка</span>
+        </div>
+
+        <div class="topic-grid" id="topicGrid" role="list"></div>
+
+        <div class="start-spacer"></div>
+      </div>
+
+      <div class="start-bar">
+        <div class="start-summary">
+          <span class="summary-label">Выбрано</span>
+          <span class="summary-value" id="summaryTopic">Общая тренировка</span>
+          <span class="summary-meta" id="summaryMeta">10 заданий</span>
+        </div>
+        <button class="btn btn-primary btn-large" id="startBtn" type="button">
+          Начать тренировку <span class="key-hint">↵</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================== ТРЕНИРОВКА ===================== -->
+    <section class="screen screen-train hidden" id="screenTrain">
+      <div class="train-layout">
+        <aside class="task-pane">
+          <div class="task-kicker">
+            <span class="tag" id="taskTag">mix</span>
+            <span class="difficulty" id="taskDiff" title="Сложность"></span>
+          </div>
+          <h2 class="task-prompt" id="taskPrompt"></h2>
+
+          <div class="req-block">
+            <div class="section-label">Требования</div>
+            <ul class="req-list" id="taskReqs"></ul>
+          </div>
+
+          <div class="task-actions">
+            <button class="btn btn-quiet" id="skipBtn" type="button">Пропустить</button>
+            <button class="btn btn-primary" id="checkBtn" type="button">Проверить</button>
+            <button class="btn btn-primary hidden task-next" id="nextBtn" type="button">Следующее задание <span class="arrow">→</span></button>
+          </div>
+        </aside>
+
+        <section class="editor-pane">
+          <div class="editor-head">
+            <div class="file-tab"><span class="file-dot"></span>main.go</div>
+          </div>
+
+          <div class="editor-shell" id="editorShell">
+            <div class="editor-gutter" aria-hidden="true"><div id="gutterInner">1</div></div>
+            <div class="editor-code">
+              <pre class="highlight" id="highlight" aria-hidden="true"></pre>
+              <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Редактор кода Go"></textarea>
+            </div>
+          </div>
+
+          <div class="editor-status">
+            <span id="cursorPos">Ln 1, Col 1</span>
+            <span class="status-right"><span class="status-dot"></span>Go</span>
+          </div>
+
+          <div class="feedback hidden" id="feedback" role="status" aria-live="polite"></div>
+
+        </section>
+      </div>
+    </section>
+
+    <!-- ===================== РЕЗУЛЬТАТЫ ===================== -->
+    <section class="screen screen-results hidden" id="screenResults">
+      <div class="results-wrap">
+        <div class="results-head">
+          <div class="eyebrow"><span class="eyebrow-dot"></span><span id="resultsEyebrow">сессия завершена</span></div>
+          <h1 id="resultsTitle">Тренировка завершена.</h1>
+          <p class="results-sub" id="resultsSubtitle"></p>
+        </div>
+
+        <div class="stat-grid" id="statGrid"></div>
+
+        <div class="results-panels">
+          <section class="panel chart-panel">
+            <div class="panel-head">
+              <h2>Время по заданиям</h2>
+              <div class="chart-legend">
+                <span><i class="legend-dot done"></i>выполнено</span>
+                <span><i class="legend-dot skipped"></i>пропущено</span>
+              </div>
+            </div>
+            <div class="task-chart" id="taskChart"></div>
+          </section>
+
+          <section class="panel notes-panel">
+            <div class="panel-head"><h2>Детали</h2></div>
+            <div class="detail-list" id="resultDetails"></div>
+          </section>
+        </div>
+
+        <div class="results-actions">
+          <button class="btn btn-quiet" id="menuBtn" type="button">В меню</button>
+          <button class="btn btn-primary btn-large" id="againBtn" type="button">Ещё раз <span class="arrow">↻</span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="modal" id="finishDialog">
+    <div class="modal-body">
+      <div class="modal-icon">!</div>
+      <h3>Закончить тренировку?</h3>
+      <p id="finishDialogText">Текущее задание не будет засчитано. Статистика по уже выполненным заданиям сохранится.</p>
+      <div class="modal-actions">
+        <button class="btn btn-quiet" id="cancelFinish" type="button">Продолжить</button>
+        <button class="btn btn-danger" id="confirmFinish" type="button">Закончить</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/editor.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

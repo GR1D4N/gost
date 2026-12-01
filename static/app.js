@@ -1,0 +1,1040 @@
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  const state = {
+    topics: [],
+    topic: "all",
+    size: 10,
+    infinite: false,
+    tasks: [],
+    index: 0,
+    results: [],
+    current: null,
+    sessionStart: 0,
+    taskStart: 0,
+    timerId: null,
+    attempts: 0,
+    failedChecks: 0,
+    totalChecks: 0,
+    solved: false,
+    checking: false,
+    finished: false,
+    endedEarly: false,
+    loading: false,
+    sessionId: "",
+    clientKey: "",
+    pingTimer: null,
+    closing: false,
+  };
+
+  let editor = null;
+  let toastTimer = null;
+
+  const els = {
+    screens: {
+      start: $("screenStart"),
+      train: $("screenTrain"),
+      results: $("screenResults"),
+    },
+    brandBtn: $("brandBtn"),
+    topNote: $("topNote"),
+    trainMeta: $("trainMeta"),
+    metaTopic: $("metaTopic"),
+    metaCount: $("metaCount"),
+    progress: $("progress"),
+    progressBar: $("progressBar"),
+    timerPill: $("timerPill"),
+    timerValue: $("timerValue"),
+    finishBtn: $("finishBtn"),
+    sizeOptions: $("sizeOptions"),
+    topicGrid: $("topicGrid"),
+    summaryTopic: $("summaryTopic"),
+    summaryMeta: $("summaryMeta"),
+    startBtn: $("startBtn"),
+    taskTag: $("taskTag"),
+    taskDiff: $("taskDiff"),
+    taskPrompt: $("taskPrompt"),
+    taskReqs: $("taskReqs"),
+    code: $("code"),
+    highlight: $("highlight"),
+    gutterInner: $("gutterInner"),
+    cursorPos: $("cursorPos"),
+    checkBtn: $("checkBtn"),
+    skipBtn: $("skipBtn"),
+    nextBtn: $("nextBtn"),
+    feedback: $("feedback"),
+    resultsEyebrow: $("resultsEyebrow"),
+    resultsTitle: $("resultsTitle"),
+    resultsSubtitle: $("resultsSubtitle"),
+    statGrid: $("statGrid"),
+    taskChart: $("taskChart"),
+    resultDetails: $("resultDetails"),
+    againBtn: $("againBtn"),
+    menuBtn: $("menuBtn"),
+    finishDialog: $("finishDialog"),
+    finishDialogText: $("finishDialogText"),
+    cancelFinish: $("cancelFinish"),
+    confirmFinish: $("confirmFinish"),
+    toast: $("toast"),
+  };
+
+  // ---------- helpers ----------
+
+  function hideTopNote() {
+    if (els.topNote) els.topNote.classList.add("hidden");
+  }
+
+  function showTopNote(text) {
+    if (!els.topNote) return;
+    els.topNote.classList.remove("hidden");
+    if (text != null) els.topNote.textContent = text;
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatInline(s) {
+    return escapeHtml(s)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\n/g, "<br>");
+  }
+
+  function plainText(s) {
+    return String(s || "").replace(/`/g, "").replace(/\n/g, " ");
+  }
+
+  function formatClock(ms) {
+    const total = Math.max(0, Math.round((ms || 0) / 1000));
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  function formatDuration(ms) {
+    if (!isFinite(ms) || ms < 0) return "—";
+    if (ms < 1000) return (ms / 1000).toFixed(1).replace(".", ",") + " с";
+    const total = Math.round(ms / 1000);
+    if (total < 60) return total + " с";
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return m + " мин" + (s ? " " + s + " с" : "");
+  }
+
+  function average(nums) {
+    if (!nums.length) return 0;
+    return nums.reduce((a, b) => a + b, 0) / nums.length;
+  }
+
+  function median(nums) {
+    if (!nums.length) return 0;
+    const sorted = nums.slice().sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+
+  function showScreen(name) {
+    Object.entries(els.screens).forEach(([key, el]) => {
+      el.classList.toggle("hidden", key !== name);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function toast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 3600);
+  }
+
+  const CLIENT_STORAGE_KEY = "gost.clientKey";
+  const SESSION_STORAGE_KEY = "gost.sessionId";
+
+  function storageGet(store, key) {
+    try {
+      return store.getItem(key) || "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function storageSet(store, key, value) {
+    try {
+      store.setItem(key, value);
+    } catch (e) {}
+  }
+
+  function storageRemove(store, key) {
+    try {
+      store.removeItem(key);
+    } catch (e) {}
+  }
+
+  function randomClientKey() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    const bytes = new Uint8Array(32);
+    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+      window.crypto.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    return "client-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+  }
+
+  async function api(path, options, retried) {
+    const opts = Object.assign({}, options || {});
+    const headers = Object.assign({}, opts.headers || {});
+    if (state.sessionId) headers["X-Gost-Session"] = state.sessionId;
+    if (state.clientKey) headers["X-Gost-Client"] = state.clientKey;
+    opts.headers = headers;
+
+    const res = await fetch(path, opts);
+    let data = {};
+    try {
+      data = await res.json();
+    } catch (e) {
+      data = {};
+    }
+
+    // Signed sessions can expire or be signed by an older deployment after a
+    // Vercel cold start. Recreate once and retry the original request.
+    if (res.status === 401 && !retried && path !== "/api/session") {
+      try {
+        await ensureSession();
+        return await api(path, options, true);
+      } catch (e) {}
+    }
+
+    if (!res.ok) {
+      throw new Error(data.error || "Сервер вернул ошибку " + res.status);
+    }
+    return data;
+  }
+
+  function saveSessionToken(token) {
+    if (!token || state.closing) return;
+    state.sessionId = token;
+    storageSet(window.sessionStorage, SESSION_STORAGE_KEY, token);
+  }
+
+  async function ensureSession() {
+    let clientKey = storageGet(window.localStorage, CLIENT_STORAGE_KEY);
+    if (!clientKey) {
+      clientKey = randomClientKey();
+      storageSet(window.localStorage, CLIENT_STORAGE_KEY, clientKey);
+    }
+    const sessionId = storageGet(window.sessionStorage, SESSION_STORAGE_KEY);
+    state.clientKey = clientKey;
+
+    const data = await api("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clientKey: clientKey, sessionId: sessionId }),
+    });
+
+    state.sessionId = data.sessionId || "";
+    state.clientKey = data.clientKey || clientKey;
+    storageSet(window.localStorage, CLIENT_STORAGE_KEY, state.clientKey);
+    storageSet(window.sessionStorage, SESSION_STORAGE_KEY, state.sessionId);
+
+    if (state.pingTimer) clearInterval(state.pingTimer);
+    state.pingTimer = setInterval(pingSession, 30000);
+  }
+
+  async function pingSession() {
+    if (!state.sessionId) return;
+    try {
+      const data = await api("/api/session/ping", { method: "POST" });
+      saveSessionToken(data.sessionId);
+    } catch (e) {}
+  }
+
+  function closeSession() {
+    if (!state.sessionId) return;
+    state.closing = true;
+    const body = JSON.stringify({ sessionId: state.sessionId, clientKey: state.clientKey });
+    const sessionId = state.sessionId;
+    state.sessionId = "";
+    storageRemove(window.sessionStorage, SESSION_STORAGE_KEY);
+    if (state.pingTimer) {
+      clearInterval(state.pingTimer);
+      state.pingTimer = null;
+    }
+
+    try {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/api/session/close", new Blob([body], { type: "application/json" }));
+        return;
+      }
+    } catch (e) {}
+
+    // Best-effort fallback for browsers without sendBeacon. Server TTL is authoritative.
+    try {
+      fetch("/api/session/close", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Gost-Session": sessionId,
+          "X-Gost-Client": state.clientKey,
+        },
+        body: body,
+        keepalive: true,
+      });
+    } catch (e) {}
+  }
+
+  // ---------- start screen ----------
+
+  function renderTopics() {
+    const html = state.topics
+      .map((t) => {
+        const isAll = t.id === "all";
+        const selected = t.id === state.topic;
+        const check = '<span class="topic-check" aria-hidden="true">✓</span>';
+        return (
+          '<button type="button" class="topic-card' +
+          (selected ? " selected" : "") +
+          '" data-id="' +
+          escapeHtml(t.id) +
+          '" aria-pressed="' +
+          (selected ? "true" : "false") +
+          '">' +
+          '<div class="topic-top"><span class="tag">' +
+          escapeHtml(t.tag) +
+          "</span>" +
+          (isAll ? "" : check) +
+          "</div>" +
+          '<div class="topic-body"><span class="topic-title">' +
+          escapeHtml(t.title) +
+          '</span><span class="topic-desc">' +
+          escapeHtml(t.description) +
+          "</span></div>" +
+          (isAll ? check : "") +
+          "</button>"
+        );
+      })
+      .join("");
+    els.topicGrid.innerHTML = html;
+  }
+
+  function selectedTopic() {
+    return state.topics.find((t) => t.id === state.topic) || { id: "all", title: "Общая тренировка" };
+  }
+
+  function updateSummary() {
+    const t = selectedTopic();
+    els.summaryTopic.textContent = t.title;
+    els.summaryMeta.textContent = state.infinite
+      ? "Бесконечная тренировка"
+      : state.size + " " + plural(state.size, "задание", "задания", "заданий");
+    els.topicGrid.querySelectorAll(".topic-card").forEach((card) => {
+      const active = card.dataset.id === state.topic;
+      card.classList.toggle("selected", active);
+      card.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  function plural(n, one, few, many) {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+    return many;
+  }
+
+  async function startSession(topicId) {
+    if (state.loading) return;
+    state.loading = true;
+    const initialText = els.startBtn.innerHTML;
+    els.startBtn.disabled = true;
+    els.startBtn.textContent = "Готовлю задания…";
+
+    try {
+      const size = state.infinite ? 1 : state.size;
+      const data = await api(
+        "/api/session?topic=" + encodeURIComponent(topicId) + "&size=" + size
+      );
+      if (!data.tasks || !data.tasks.length) {
+        throw new Error("Сервер не вернул задания");
+      }
+
+      saveSessionToken(data.sessionId);
+      state.topic = topicId;
+      state.tasks = data.tasks;
+      state.index = 0;
+      state.results = [];
+      state.totalChecks = 0;
+      state.finished = false;
+      state.endedEarly = false;
+      state.solved = false;
+      state.checking = false;
+      state.current = null;
+      state.sessionStart = performance.now();
+
+      showScreen("train");
+      els.trainMeta.classList.remove("hidden");
+      els.trainMeta.classList.toggle("infinite", state.infinite);
+      els.timerPill.classList.remove("hidden");
+      els.finishBtn.classList.remove("hidden");
+      els.finishBtn.textContent = state.infinite ? "Завершить" : "Закончить тренировку";
+      els.progress.classList.toggle("hidden", state.infinite);
+      hideTopNote();
+      els.timerValue.textContent = "00:00";
+      els.progressBar.style.width = "0%";
+
+      await loadTask(0);
+    } catch (err) {
+      toast("Не удалось начать тренировку: " + err.message);
+    } finally {
+      state.loading = false;
+      els.startBtn.disabled = false;
+      els.startBtn.innerHTML = initialText;
+    }
+  }
+
+  // ---------- training ----------
+
+  function startTimer() {
+    stopTimer();
+    state.taskStart = performance.now();
+    els.timerValue.textContent = "00:00";
+    state.timerId = setInterval(() => {
+      els.timerValue.textContent = formatClock(performance.now() - state.taskStart);
+    }, 250);
+  }
+
+  function stopTimer() {
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+  }
+
+  function updateProgress() {
+    if (state.infinite) {
+      const completed = state.results.filter((r) => r.status === "done").length;
+      els.metaCount.textContent = "Пройдено " + completed + " " + plural(completed, "задание", "задания", "заданий");
+      els.progress.classList.add("hidden");
+      els.progressBar.style.width = "0%";
+      return;
+    }
+
+    const total = state.tasks.length || 1;
+    const pct = Math.min(100, (state.results.length / total) * 100);
+    els.progress.classList.remove("hidden");
+    els.progressBar.style.width = pct + "%";
+  }
+
+  function renderDifficulty(level) {
+    const dots = [1, 2, 3]
+      .map((i) => "<i class=\"" + (i <= level ? "on" : "") + "\"></i>")
+      .join("");
+    els.taskDiff.innerHTML = dots;
+    els.taskDiff.title = "Сложность: " + level + " из 3";
+  }
+
+  async function loadTask(index) {
+    if (index >= state.tasks.length) {
+      if (state.infinite) {
+        let appended = false;
+        try {
+          appended = await appendInfiniteTask();
+        } catch (err) {
+          toast("Не удалось подготовить следующее задание: " + err.message);
+          return;
+        }
+        if (!appended) {
+          toast("Сервер не вернул следующее задание");
+          return;
+        }
+      } else {
+        finishSession(false);
+        return;
+      }
+    }
+
+    state.index = index;
+    state.current = state.tasks[index];
+    state.solved = false;
+    state.checking = false;
+    state.attempts = 0;
+    state.failedChecks = 0;
+
+    const task = state.current;
+    const topic = selectedTopic();
+
+    els.metaTopic.textContent = topic.id === "all" ? task.topicTitle : topic.title;
+    if (!state.infinite) {
+      els.metaCount.textContent = "Задание " + (index + 1) + " из " + state.tasks.length;
+    }
+    els.taskTag.textContent = task.topicTag;
+    renderDifficulty(task.difficulty || 2);
+    els.taskPrompt.innerHTML = formatInline(task.prompt);
+    els.taskReqs.innerHTML = (task.requirements || [])
+      .map((r) => "<li>" + formatInline(r) + "</li>")
+      .join("");
+
+    els.feedback.classList.add("hidden");
+    els.feedback.className = "feedback hidden";
+    els.checkBtn.classList.remove("hidden");
+    els.checkBtn.disabled = false;
+    els.checkBtn.textContent = "Проверить";
+    els.skipBtn.classList.remove("hidden");
+    els.skipBtn.disabled = false;
+    els.nextBtn.classList.add("hidden");
+
+    editor.setReadOnly(false);
+    editor.setValue(task.starter || "package main\n\n");
+    editor.focus();
+    startTimer();
+    updateProgress();
+  }
+
+  function currentElapsed() {
+    return Math.max(0, performance.now() - state.taskStart);
+  }
+
+  function recordResult(status) {
+    const task = state.current;
+    if (!task) return;
+    const timeMs = currentElapsed();
+    state.results.push({
+      index: state.index,
+      prompt: task.prompt,
+      topic: task.topic,
+      topicTitle: task.topicTitle,
+      topicTag: task.topicTag,
+      difficulty: task.difficulty,
+      status: status,
+      timeMs: timeMs,
+      attempts: state.attempts,
+      failedChecks: state.failedChecks,
+      firstTry: status === "done" && state.failedChecks === 0,
+    });
+  }
+
+  async function checkAnswer() {
+    if (state.checking) return;
+    if (state.solved) {
+      await goNext();
+      return;
+    }
+    const code = editor.getValue();
+    if (!code.trim()) {
+      showFeedback("error", "Пустой код", ["Напиши решение в редакторе и попробуй снова."]);
+      editor.focus();
+      return;
+    }
+
+    state.checking = true;
+    state.attempts += 1;
+    state.totalChecks += 1;
+    els.checkBtn.disabled = true;
+    els.checkBtn.textContent = "Проверяю…";
+    els.skipBtn.disabled = true;
+    editor.setReadOnly(true);
+
+    try {
+      const data = await api("/api/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: state.current.topic,
+          seed: state.current.seed,
+          code: code,
+        }),
+      });
+
+      if (data.ok) {
+        state.solved = true;
+        stopTimer();
+        const elapsed = currentElapsed();
+        els.timerValue.textContent = formatClock(elapsed);
+        recordResult("done");
+        updateProgress();
+
+        const first = state.failedChecks === 0;
+        const meta =
+          "Время: " +
+          formatDuration(elapsed) +
+          " · " +
+          (state.attempts === 1
+            ? "с первой попытки"
+            : "попыток: " + state.attempts) +
+          (typeof data.durationMs === "number" ? " · проверка " + formatDuration(data.durationMs) : "");
+
+        showFeedback(
+          "success",
+          first ? "Верно. Задание засчитано." : "Верно. Задание засчитано.",
+          [],
+          meta
+        );
+
+        els.checkBtn.classList.add("hidden");
+        els.skipBtn.classList.add("hidden");
+        els.nextBtn.classList.remove("hidden");
+        els.nextBtn.focus();
+      } else {
+        state.failedChecks += 1;
+        const errors = Array.isArray(data.errors) && data.errors.length ? data.errors : ["Проверка не прошла."];
+        showFeedback("error", "Пока не сходится", errors, "Проверка занимает время — оно идёт в таймер задания.");
+        els.checkBtn.disabled = false;
+        els.checkBtn.textContent = "Проверить ещё";
+        els.skipBtn.disabled = false;
+        editor.setReadOnly(false);
+        editor.focus();
+      }
+    } catch (err) {
+      showFeedback("error", "Ошибка проверки", [err.message]);
+      els.checkBtn.disabled = false;
+      els.checkBtn.textContent = "Проверить";
+      els.skipBtn.disabled = false;
+      editor.setReadOnly(false);
+      editor.focus();
+    } finally {
+      state.checking = false;
+      if (!state.solved) {
+        els.checkBtn.disabled = false;
+        els.checkBtn.textContent = state.failedChecks ? "Проверить ещё" : "Проверить";
+      }
+    }
+  }
+
+  async function appendInfiniteTask() {
+    const data = await api(
+      "/api/session?topic=" + encodeURIComponent(state.topic) + "&size=1"
+    );
+    const task = data.tasks && data.tasks[0];
+    if (!task) return false;
+    saveSessionToken(data.sessionId);
+    state.tasks.push(task);
+    return true;
+  }
+
+  async function goNext() {
+    if (!state.solved) return;
+    await loadTask(state.index + 1);
+  }
+
+  async function skipTask() {
+    if (state.checking) return;
+    stopTimer();
+    recordResult("skipped");
+    updateProgress();
+    await loadTask(state.index + 1);
+  }
+
+  function showFeedback(type, title, items, meta) {
+    els.feedback.className = "feedback " + type;
+    let html =
+      '<div class="feedback-title"><span aria-hidden="true">' +
+      (type === "success" ? "✓" : "!") +
+      "</span><span>" +
+      escapeHtml(title) +
+      "</span></div>";
+    if (items && items.length) {
+      html +=
+        '<ul class="' +
+        (type === "success" ? "feedback-plain" : "") +
+        '">' +
+        items.map((item) => "<li>" + formatInline(item) + "</li>").join("") +
+        "</ul>";
+    }
+    if (meta) html += '<div class="feedback-meta">' + escapeHtml(meta) + "</div>";
+    els.feedback.innerHTML = html;
+    els.feedback.classList.remove("hidden");
+  }
+
+  // ---------- finish / results ----------
+
+  function openFinishDialog() {
+    if (!state.infinite && state.results.length >= state.tasks.length) {
+      finishSession(false);
+      return;
+    }
+
+    let text;
+    if (state.infinite) {
+      text = state.solved
+        ? "Текущее задание уже засчитано. Статистика по выполненным заданиям сохранится."
+        : "Текущее задание не будет засчитано. Статистика по уже выполненным заданиям сохранится.";
+    } else {
+      const remaining = state.tasks.length - state.results.length;
+      if (state.solved) {
+        text =
+          "Текущее задание уже засчитано. Ещё " +
+          remaining +
+          " " +
+          plural(remaining, "задание не попадёт", "задания не попадут", "заданий не попадут") +
+          " в статистику.";
+      } else {
+        text =
+          "Текущее задание не будет засчитано. Ещё " +
+          remaining +
+          " " +
+          plural(remaining, "задание останется", "задания останутся", "заданий останутся") +
+          " без результата.";
+      }
+    }
+    els.finishDialogText.textContent = text;
+    els.confirmFinish.textContent = state.infinite ? "Завершить" : "Закончить";
+    if (typeof els.finishDialog.showModal === "function") {
+      els.finishDialog.showModal();
+    } else if (window.confirm(text)) {
+      finishSession(true);
+    }
+  }
+
+  function finishSession(early) {
+    if (state.finished) return;
+    state.finished = true;
+    state.endedEarly = !!early;
+    stopTimer();
+
+    els.trainMeta.classList.add("hidden");
+    els.timerPill.classList.add("hidden");
+    els.finishBtn.classList.add("hidden");
+    showTopNote("локальная практика · без регистрации");
+
+    renderResults();
+    showScreen("results");
+  }
+
+  function renderResults() {
+    const results = state.results;
+    const total = state.infinite ? results.length : state.tasks.length;
+    const completed = results.filter((r) => r.status === "done");
+    const skipped = results.filter((r) => r.status === "skipped");
+    const times = completed.map((r) => r.timeMs);
+    const avg = average(times);
+    const med = median(times);
+    const firstTry = completed.filter((r) => r.firstTry).length;
+    const firstTryPct = completed.length ? Math.round((firstTry / completed.length) * 100) : 0;
+    const totalTime = results.reduce((sum, r) => sum + r.timeMs, 0);
+    const fastest = times.length ? Math.min.apply(null, times) : 0;
+    const slowest = times.length ? Math.max.apply(null, times) : 0;
+    const unrecorded = state.infinite ? 0 : total - results.length;
+    const topic = selectedTopic();
+
+    els.resultsEyebrow.textContent = state.infinite
+      ? "сессия завершена"
+      : state.endedEarly
+        ? "сессия завершена досрочно"
+        : "сессия завершена";
+
+    if (completed.length === total && total > 0) {
+      els.resultsTitle.textContent = "Все задания выполнены.";
+    } else if (completed.length === 0) {
+      els.resultsTitle.textContent = "Сессия завершена.";
+    } else {
+      els.resultsTitle.textContent = "Тренировка завершена.";
+    }
+
+    const parts = ["Раздел «" + topic.title + "»"];
+    if (results.length === 0) {
+      parts.push("не было выполнено ни одного задания");
+    } else if (completed.length === total) {
+      parts.push("все " + total + " " + plural(total, "задание", "задания", "заданий") + " пройдены");
+    } else {
+      parts.push("выполнено " + completed.length + " из " + total);
+    }
+    if (skipped.length) parts.push(skipped.length + " " + plural(skipped.length, "пропущено", "пропущено", "пропущено"));
+    if (unrecorded > 0) parts.push(unrecorded + " без результата");
+    els.resultsSubtitle.textContent =
+      parts
+        .map((p, i) => (i === 0 ? p : p.charAt(0).toUpperCase() + p.slice(1)))
+        .join(". ") + ".";
+
+    const statCards = [
+      {
+        label: "Выполнено",
+        value: completed.length + " <small>/ " + total + "</small>",
+        sub: completed.length === total && total > 0 ? "вся сессия закрыта" : completed.length + " " + plural(completed.length, "задание", "задания", "заданий") + " засчитано",
+        accent: true,
+      },
+      {
+        label: "Среднее время",
+        value: times.length ? formatDuration(avg) : "—",
+        sub: times.length ? "на выполненное задание" : "нет выполненных заданий",
+      },
+      {
+        label: "С первой попытки",
+        value: completed.length ? firstTryPct + "<small>%</small>" : "—",
+        sub: completed.length ? firstTry + " из " + completed.length : "нужно решить хотя бы одно",
+      },
+      {
+        label: "Всего времени",
+        value: formatDuration(totalTime),
+        sub: state.totalChecks + " " + plural(state.totalChecks, "проверка", "проверки", "проверок"),
+      },
+    ];
+
+    els.statGrid.innerHTML = statCards
+      .map(
+        (c) =>
+          '<div class="stat-card' +
+          (c.accent ? " accent" : "") +
+          '"><span class="stat-label">' +
+          escapeHtml(c.label) +
+          '</span><span class="stat-value">' +
+          c.value +
+          '</span><span class="stat-sub">' +
+          escapeHtml(c.sub) +
+          "</span></div>"
+      )
+      .join("");
+
+    if (!results.length) {
+      els.taskChart.innerHTML = '<div class="chart-empty">Пока нет заданий с результатом. В следующий раз получится лучше.</div>';
+    } else {
+      const maxTime = Math.max(1, slowest);
+      els.taskChart.innerHTML = results
+        .map((r) => {
+          const pct = Math.max(4, Math.round((r.timeMs / maxTime) * 100));
+          const skippedClass = r.status === "skipped" ? " skipped" : "";
+          return (
+            '<div class="chart-row' +
+            skippedClass +
+            '"><span class="chart-num">' +
+            String(r.index + 1).padStart(2, "0") +
+            '</span><div class="chart-main"><div class="chart-label" title="' +
+            escapeHtml(plainText(r.prompt)) +
+            '">' +
+            escapeHtml(plainText(r.prompt)) +
+            '</div><div class="chart-track"><div class="chart-fill" style="width:' +
+            pct +
+            '%"></div></div></div><span class="chart-time">' +
+            (r.status === "skipped" ? "пропуск" : formatClock(r.timeMs)) +
+            "</span></div>"
+          );
+        })
+        .join("");
+    }
+
+    const details = [
+      ["Раздел", topic.title, ""],
+      ["Заданий с результатом", results.length + " из " + total, ""],
+      ["Пропущено", String(skipped.length), skipped.length ? "bad" : ""],
+      ["Без результата", String(unrecorded), unrecorded ? "bad" : "good"],
+      ["Проверок", String(state.totalChecks), ""],
+      ["Медиана времени", times.length ? formatDuration(med) : "—", ""],
+      ["Самое быстрое", times.length ? formatDuration(fastest) : "—", "good"],
+      ["Самое долгое", times.length ? formatDuration(slowest) : "—", ""],
+      [
+        "Темп",
+        times.length && totalTime > 0
+          ? (completed.length / (totalTime / 60000)).toFixed(1).replace(".", ",") + " / мин"
+          : "—",
+        "",
+      ],
+    ];
+
+    els.resultDetails.innerHTML = details
+      .map(
+        ([label, value, cls]) =>
+          '<div class="detail-row"><span>' +
+          escapeHtml(label) +
+          '</span><span class="' +
+          cls +
+          '">' +
+          escapeHtml(value) +
+          "</span></div>"
+      )
+      .join("");
+  }
+
+  function showStart() {
+    stopTimer();
+    state.finished = true;
+    state.tasks = [];
+    state.results = [];
+    state.current = null;
+    els.trainMeta.classList.add("hidden");
+    els.trainMeta.classList.remove("infinite");
+    els.timerPill.classList.add("hidden");
+    els.finishBtn.classList.add("hidden");
+    els.finishBtn.textContent = "Закончить тренировку";
+    els.confirmFinish.textContent = "Закончить";
+    els.progress.classList.remove("hidden");
+    showTopNote("локальная практика · без регистрации");
+    showScreen("start");
+    updateSummary();
+  }
+
+  async function copyToClipboard(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+    } catch (e) {}
+
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch (e) {}
+    ta.remove();
+  }
+
+  // ---------- events ----------
+
+  function bindEvents() {
+    document.addEventListener("click", (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      const code = target.closest(".task-pane code");
+      if (!code) return;
+      e.preventDefault();
+      copyToClipboard(code.textContent || "");
+    });
+
+    els.topicGrid.addEventListener("click", (e) => {
+      const card = e.target.closest(".topic-card");
+      if (!card) return;
+      state.topic = card.dataset.id;
+      updateSummary();
+    });
+
+    els.sizeOptions.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-size]");
+      if (!btn) return;
+      state.infinite = btn.dataset.size === "infinite";
+      if (!state.infinite) {
+        state.size = parseInt(btn.dataset.size, 10) || 10;
+      }
+      els.sizeOptions.querySelectorAll("button").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      updateSummary();
+    });
+
+    els.startBtn.addEventListener("click", () => startSession(state.topic));
+    els.checkBtn.addEventListener("click", checkAnswer);
+    els.skipBtn.addEventListener("click", skipTask);
+    els.nextBtn.addEventListener("click", goNext);
+    els.finishBtn.addEventListener("click", openFinishDialog);
+
+    els.cancelFinish.addEventListener("click", () => els.finishDialog.close());
+    els.confirmFinish.addEventListener("click", () => {
+      els.finishDialog.close();
+      finishSession(true);
+    });
+
+    els.finishDialog.addEventListener("click", (e) => {
+      if (e.target === els.finishDialog) els.finishDialog.close();
+    });
+
+    els.againBtn.addEventListener("click", () => startSession(state.topic));
+    els.menuBtn.addEventListener("click", showStart);
+
+    els.brandBtn.addEventListener("click", () => {
+      if (!els.screens.train.classList.contains("hidden")) {
+        openFinishDialog();
+      } else if (!els.screens.results.classList.contains("hidden")) {
+        showStart();
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        if (!els.screens.train.classList.contains("hidden") && !els.finishDialog.open) {
+          e.preventDefault();
+          if (state.solved) goNext();
+          else checkAnswer();
+        }
+        return;
+      }
+
+      if (
+        e.key === "Enter" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !els.screens.start.classList.contains("hidden") &&
+        document.activeElement === document.body
+      ) {
+        e.preventDefault();
+        startSession(state.topic);
+      }
+    });
+
+    window.addEventListener("beforeunload", (e) => {
+      if (
+        !els.screens.train.classList.contains("hidden") &&
+        state.tasks.length &&
+        state.results.length < state.tasks.length
+      ) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") pingSession();
+    });
+
+    window.addEventListener("pagehide", (e) => {
+      // BFCache can restore the same tab; do not destroy its session in that case.
+      if (e.persisted) return;
+      closeSession();
+    });
+  }
+
+  // ---------- init ----------
+
+  async function init() {
+    editor = new CodeEditor({
+      textarea: els.code,
+      highlight: els.highlight,
+      gutter: els.gutterInner,
+      onCursor: (line, col) => {
+        els.cursorPos.textContent = "Ln " + line + ", Col " + col;
+      },
+      onSubmit: async () => {
+        if (state.solved) await goNext();
+        else await checkAnswer();
+      },
+      onSkip: () => {
+        if (els.screens.train.classList.contains("hidden") || els.finishDialog.open) return;
+        if (state.solved || state.checking) return;
+        skipTask();
+      },
+    });
+    editor.setValue("package main\n\n");
+
+    bindEvents();
+
+    try {
+      await ensureSession();
+      const data = await api("/api/topics");
+      state.topics = data.topics || [];
+      if (!state.topics.length) throw new Error("пустой список тем");
+      renderTopics();
+      updateSummary();
+    } catch (err) {
+      toast("Не удалось загрузить темы: " + err.message);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

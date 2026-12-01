@@ -1,0 +1,26 @@
+.DS_Store
+
+# Local binaries and build artifacts
+/gost
+/gost.exe
+/dist/
+/tmp/
+*.test
+*.out
+*.log
+coverage.*
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies / tooling
+node_modules/
+
+# Editors
+.idea/
+.vscode/
+
+# Vercel
+.vercel
