@@ -217,13 +217,47 @@ func (c *checkCtx) declTypeText(ref *declRef) string {
 		return ""
 	}
 	if obj := c.info.Defs[ref.ident]; obj != nil {
-		return normalizeType(obj.Type().String())
+		// Если импорт не разрешился, type checker помечает тип как
+		// invalidtype. Такой ответ бесполезен — выводим тип из AST.
+		if text := normalizeType(obj.Type().String()); !isInvalidType(text) {
+			return text
+		}
 	}
 	if ref.explicitType != nil {
 		return normalizeType(exprText(ref.explicitType))
 	}
 	if ref.value != nil {
-		return normalizeType(inferLiteralType(ref.value))
+		return normalizeType(inferExprType(ref.value))
+	}
+	return ""
+}
+
+func isInvalidType(t string) bool {
+	return t == "" || strings.Contains(t, "invalidtype")
+}
+
+func inferExprType(e ast.Expr) string {
+	if t := inferLiteralType(e); t != "" {
+		return t
+	}
+	switch x := e.(type) {
+	case *ast.CallExpr:
+		if sel, ok := x.Fun.(*ast.SelectorExpr); ok {
+			if id, ok := sel.X.(*ast.Ident); ok {
+				switch id.Name + "." + sel.Sel.Name {
+				case "errors.New", "errors.Join", "fmt.Errorf":
+					return "error"
+				}
+			}
+		}
+	case *ast.ParenExpr:
+		return inferExprType(x.X)
+	case *ast.UnaryExpr:
+		if x.Op == token.AND {
+			if t := inferExprType(x.X); t != "" {
+				return "*" + t
+			}
+		}
 	}
 	return ""
 }
@@ -373,7 +407,7 @@ func checkVarExists(name, typ, msg string) checkFn {
 }
 
 func displayType(t string) string {
-	if strings.TrimSpace(t) == "" {
+	if isInvalidType(strings.TrimSpace(t)) {
 		return "неизвестен"
 	}
 	return t
