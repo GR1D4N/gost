@@ -18,6 +18,14 @@ type CheckResult struct {
 	DurationMS int64    `json:"durationMs"`
 }
 
+// RunResult — результат свободного запуска кода из редактора.
+type RunResult struct {
+	OK         bool     `json:"ok"`
+	Output     string   `json:"output,omitempty"`
+	Errors     []string `json:"errors,omitempty"`
+	DurationMS int64    `json:"durationMs"`
+}
+
 // compileOnlyTest нужен заданиям без собственных тестов: он превращает
 // отправку в `go test`, поэтому Playground проверяет, что код собирается,
 // даже если в решении нет функции main.
@@ -57,6 +65,65 @@ func (c *checker) Check(ctx context.Context, topic string, seed int64, code stri
 		}
 	}
 	return c.checkTask(ctx, task, code)
+}
+
+// Run компилирует и запускает свободный код без проверок задания.
+func (c *checker) Run(ctx context.Context, code string) RunResult {
+	started := time.Now()
+	result := func(output string, errs ...string) RunResult {
+		return RunResult{
+			OK:         len(errs) == 0,
+			Output:     output,
+			Errors:     finishErrors(errs),
+			DurationMS: time.Since(started).Milliseconds(),
+		}
+	}
+
+	if strings.TrimSpace(code) == "" {
+		return result("", "Поле с кодом пустое — напиши программу.")
+	}
+
+	src, offset := ensurePackage(code)
+	if _, err := parser.ParseFile(token.NewFileSet(), "solution.go", src, parser.AllErrors); err != nil {
+		return result("", formatParseErrors(err, offset)...)
+	}
+	if hasTxtarSeparator(code) {
+		return result("", "В коде есть строка вида `-- файл --`. Она ломает формат отправки в песочницу — убери её.")
+	}
+
+	resp, err := c.playground.Compile(ctx, src)
+	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return result("", "Запуск занял слишком много времени. Возможно, программа зависла — проверь циклы и каналы.")
+		}
+		log.Printf("gost: playground: %v", err)
+		return result("", "Сервис запуска временно недоступен. Попробуй ещё раз через минуту.")
+	}
+
+	out := programOutput(resp)
+	if strings.TrimSpace(resp.Errors) != "" {
+		return result(out, parseBuildErrors(resp.Errors)...)
+	}
+	if resp.Status != 0 {
+		errs := parseTestEvents(resp.Events)
+		if len(errs) == 0 {
+			errs = []string{"Программа завершилась с ошибкой."}
+		}
+		return result(out, errs...)
+	}
+	return result(out)
+}
+
+// programOutput склеивает всё, что программа вывела в stdout и stderr.
+func programOutput(resp *playResponse) string {
+	if resp == nil {
+		return ""
+	}
+	var b strings.Builder
+	for _, event := range resp.Events {
+		b.WriteString(event.Message)
+	}
+	return b.String()
 }
 
 func (c *checker) checkTask(ctx context.Context, task *Task, code string) CheckResult {

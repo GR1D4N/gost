@@ -30,6 +30,10 @@ type checkRequest struct {
 	SessionID string `json:"sessionId,omitempty"`
 }
 
+type runRequest struct {
+	Code string `json:"code"`
+}
+
 type sessionCreateRequest struct {
 	ClientKey string `json:"clientKey,omitempty"`
 	SessionID string `json:"sessionId,omitempty"`
@@ -118,6 +122,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("/api/session/ping", s.handleSessionPing)
 	mux.HandleFunc("/api/session/close", s.handleSessionClose)
 	mux.HandleFunc("/api/check", s.handleCheck)
+	mux.HandleFunc("/api/run", s.handleRun)
 	mux.Handle("/", noCache(http.FileServer(http.FS(static))))
 
 	return securityHeaders(
@@ -199,7 +204,7 @@ func (s *Server) handleBuildSession(w http.ResponseWriter, r *http.Request) {
 
 	topic := r.URL.Query().Get("topic")
 	if topic == "" {
-		topic = "all"
+		topic = mixedTopicID
 	}
 	size, err := strconv.Atoi(r.URL.Query().Get("size"))
 	if err != nil || size < 1 {
@@ -329,6 +334,61 @@ func (s *Server) handleCheck(w http.ResponseWriter, r *http.Request) {
 
 	result := s.checker.Check(ctx, req.Topic, req.Seed, req.Code)
 	writeJSON(w, http.StatusOK, result)
+}
+
+// handleRun выполняет свободный код из редактора без задания и тестов.
+func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	if !requireJSONContentType(r) {
+		writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "Content-Type must be application/json"})
+		return
+	}
+
+	sess, err := s.sessions.requireSession(r)
+	if err != nil {
+		writeSessionError(w, err)
+		return
+	}
+
+	ip := clientIP(r, s.trustProxy)
+	if !s.checkSessionLimiter.allow("check-session:" + sess.ID) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "слишком много запусков"})
+		return
+	}
+	if !s.checkIPLimiter.allow("check-ip:" + ip) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "слишком много запусков"})
+		return
+	}
+
+	var req runRequest
+	if err := readJSONBody(w, r, &req, s.maxBodyBytes); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "не удалось прочитать запрос"})
+		return
+	}
+	if int64(len(req.Code)) > s.maxCodeBytes {
+		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "слишком большой код"})
+		return
+	}
+
+	if !s.sessChecks.acquire(sess.ID) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "запуск уже выполняется"})
+		return
+	}
+	defer s.sessChecks.release(sess.ID)
+
+	if !acquireSem(s.checkSem, r) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "сервер занят, попробуй ещё раз"})
+		return
+	}
+	defer releaseSem(s.checkSem)
+
+	ctx, cancel := context.WithTimeout(r.Context(), s.maxCheckTime)
+	defer cancel()
+
+	writeJSON(w, http.StatusOK, s.checker.Run(ctx, req.Code))
 }
 
 func requireJSONContentType(r *http.Request) bool {

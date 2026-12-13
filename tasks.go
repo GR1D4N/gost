@@ -29,7 +29,10 @@ var tasksFS embed.FS
 
 const (
 	defaultStarter = "package main\n\n"
-	allTopicID     = "all"
+	// mixedTopicID — виртуальный режим смешанной тренировки. Отдельной
+	// директории для него нет: задания каждый раз берутся из случайных
+	// разделов во время сборки сессии.
+	mixedTopicID = "mixed"
 )
 
 type checkFn func(*checkCtx) []string
@@ -150,8 +153,8 @@ func LoadRegistry(fsys fs.FS) (*Registry, error) {
 			continue
 		}
 		id := entry.Name()
-		if id == allTopicID {
-			return nil, fmt.Errorf("директория %q зарезервирована для общей тренировки", allTopicID)
+		if id == mixedTopicID {
+			return nil, fmt.Errorf("имя директории %q зарезервировано за смешанной тренировкой", mixedTopicID)
 		}
 		title := titleFromID(id)
 		meta := Topic{
@@ -199,14 +202,14 @@ func LoadRegistry(fsys fs.FS) (*Registry, error) {
 		topicIndex: make(map[string]Topic, len(sections)+1),
 		byTopic:    make(map[string][]*taskTemplate, len(sections)),
 	}
-	all := Topic{
-		ID:          allTopicID,
+	mixed := Topic{
+		ID:          mixedTopicID,
 		Title:       "Общая тренировка",
 		Tag:         "mix",
 		Description: "Задания из всех разделов вперемешку — проверка на прочность.",
 	}
-	reg.topics = append(reg.topics, all)
-	reg.topicIndex[all.ID] = all
+	reg.topics = append(reg.topics, mixed)
+	reg.topicIndex[mixed.ID] = mixed
 
 	for _, sec := range sections {
 		reg.topics = append(reg.topics, sec.meta)
@@ -520,19 +523,18 @@ func (r *Registry) BuildSession(topic string, size int) ([]*Task, error) {
 
 	rnd := rand.New(rand.NewSource(time.Now().UnixNano()))
 
+	// В смешанном режиме просто берём случайный раздел для каждого задания.
 	var order []string
-	if topic == allTopicID {
+	if topic == mixedTopicID {
 		pool := make([]string, 0, len(r.topics))
 		for _, t := range r.topics {
-			if t.ID != allTopicID {
+			if t.ID != mixedTopicID {
 				pool = append(pool, t.ID)
 			}
 		}
-		for len(order) < size {
-			rnd.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
-			order = append(order, pool...)
+		for i := 0; i < size; i++ {
+			order = append(order, pool[rnd.Intn(len(pool))])
 		}
-		order = order[:size]
 	} else {
 		for i := 0; i < size; i++ {
 			order = append(order, topic)

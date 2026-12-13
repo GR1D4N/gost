@@ -23,8 +23,8 @@ func TestEmbeddedRegistryLoads(t *testing.T) {
 	if got := len(reg.Topics()); got < 12 {
 		t.Fatalf("разделов: %d, ожидалось не меньше 12", got)
 	}
-	if !reg.ValidTopic("all") {
-		t.Fatal("раздел all должен существовать")
+	if !reg.ValidTopic("mixed") {
+		t.Fatal("режим mixed должен существовать")
 	}
 	if reg.ValidTopic("nope") {
 		t.Fatal("неизвестный раздел не должен считаться валидным")
@@ -34,7 +34,7 @@ func TestEmbeddedRegistryLoads(t *testing.T) {
 	}
 
 	for _, topic := range reg.Topics() {
-		if topic.ID == "all" {
+		if topic.ID == "mixed" {
 			continue
 		}
 		if len(reg.byTopic[topic.ID]) == 0 {
@@ -167,7 +167,7 @@ func TestDirectoryDrivenTopics(t *testing.T) {
 		t.Fatal(err)
 	}
 	topics := reg.Topics()
-	if len(topics) != 3 || topics[0].ID != "all" || topics[1].ID != "beta" || topics[2].ID != "alpha" {
+	if len(topics) != 3 || topics[0].ID != "mixed" || topics[1].ID != "beta" || topics[2].ID != "alpha" {
 		t.Fatalf("порядок разделов: %+v", topics)
 	}
 	if topics[1].Title != "Beta" {
@@ -178,7 +178,7 @@ func TestDirectoryDrivenTopics(t *testing.T) {
 	}
 
 	broken := []fstest.MapFS{
-		{"all/one.json": &fstest.MapFile{Data: []byte(template)}},
+		{"mixed/one.json": &fstest.MapFile{Data: []byte(template)}},
 		{"empty/readme.txt": &fstest.MapFile{Data: []byte("no tasks")}},
 		{"ok/one.json": &fstest.MapFile{Data: []byte(
 			`{"prompt": "{{x}}", "requirements": ["r"], "checks": [{"kind": "typeExists", "name": "X"}], "values": [{}]}`,
@@ -215,7 +215,7 @@ func TestBuildSessionUniqueAndBounded(t *testing.T) {
 
 	for _, topic := range reg.Topics() {
 		size := 5
-		if topic.ID == "all" {
+		if topic.ID == "mixed" {
 			size = 12
 		}
 
@@ -229,11 +229,11 @@ func TestBuildSessionUniqueAndBounded(t *testing.T) {
 
 		seen := map[string]bool{}
 		for _, task := range tasks {
-			if task.Topic != topic.ID && topic.ID != "all" {
+			if task.Topic != topic.ID && topic.ID != "mixed" {
 				t.Fatalf("%s: задание из темы %s", topic.ID, task.Topic)
 			}
-			if topic.ID == "all" && task.Topic == "all" {
-				t.Fatal("задание не должно иметь тему all")
+			if topic.ID == "mixed" && task.Topic == "mixed" {
+				t.Fatal("задание не должно иметь тему mixed")
 			}
 			if seen[task.Prompt] {
 				t.Fatalf("%s: повтор задания %q", topic.ID, task.Prompt)

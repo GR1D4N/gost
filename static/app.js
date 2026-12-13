@@ -5,7 +5,7 @@
 
   const state = {
     topics: [],
-    topic: "all",
+    topic: "mixed",
     size: 10,
     infinite: false,
     tasks: [],
@@ -27,7 +27,10 @@
     clientKey: "",
     pingTimer: null,
     closing: false,
+    freeMode: false,
   };
+
+  const FREE_STARTER = 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("hello, gopher")\n}\n';
 
   let editor = null;
   let toastTimer = null;
@@ -39,6 +42,8 @@
       results: $("screenResults"),
     },
     brandBtn: $("brandBtn"),
+    freeModeBtn: $("freeModeBtn"),
+    runBtn: $("runBtn"),
     topNote: $("topNote"),
     trainMeta: $("trainMeta"),
     metaTopic: $("metaTopic"),
@@ -296,7 +301,7 @@
   function renderTopics() {
     const html = state.topics
       .map((t) => {
-        const isAll = t.id === "all";
+        const isMixed = t.id === "mixed";
         const selected = t.id === state.topic;
         const check = '<span class="topic-check" aria-hidden="true">✓</span>';
         return (
@@ -310,14 +315,14 @@
           '<div class="topic-top"><span class="tag">' +
           escapeHtml(t.tag) +
           "</span>" +
-          (isAll ? "" : check) +
+          (isMixed ? "" : check) +
           "</div>" +
           '<div class="topic-body"><span class="topic-title">' +
           escapeHtml(t.title) +
           '</span><span class="topic-desc">' +
           escapeHtml(t.description) +
           "</span></div>" +
-          (isAll ? check : "") +
+          (isMixed ? check : "") +
           "</button>"
         );
       })
@@ -326,7 +331,7 @@
   }
 
   function selectedTopic() {
-    return state.topics.find((t) => t.id === state.topic) || { id: "all", title: "Общая тренировка" };
+    return state.topics.find((t) => t.id === state.topic) || { id: "mixed", title: "Общая тренировка" };
   }
 
   function updateSummary() {
@@ -377,8 +382,11 @@
       state.solved = false;
       state.checking = false;
       state.current = null;
+      state.freeMode = false;
       state.sessionStart = performance.now();
 
+      els.screens.train.classList.remove("free-mode");
+      els.runBtn.classList.add("hidden");
       showScreen("train");
       els.trainMeta.classList.remove("hidden");
       els.trainMeta.classList.toggle("infinite", state.infinite);
@@ -398,6 +406,106 @@
       els.startBtn.disabled = false;
       els.startBtn.innerHTML = initialText;
     }
+  }
+
+  // ---------- free editor ----------
+
+  function enterFreeMode() {
+    stopTimer();
+    state.freeMode = true;
+    state.finished = false;
+    state.tasks = [];
+    state.results = [];
+    state.current = null;
+    state.solved = false;
+    state.checking = false;
+    state.attempts = 0;
+    state.failedChecks = 0;
+
+    els.screens.train.classList.add("free-mode");
+    els.trainMeta.classList.add("hidden");
+    els.timerPill.classList.add("hidden");
+    els.progress.classList.add("hidden");
+    els.finishBtn.classList.remove("hidden");
+    els.finishBtn.textContent = "В меню";
+    els.checkBtn.classList.add("hidden");
+    els.skipBtn.classList.add("hidden");
+    els.nextBtn.classList.add("hidden");
+    els.runBtn.classList.remove("hidden");
+    els.runBtn.disabled = false;
+    els.runBtn.innerHTML = 'Запустить <span class="key-hint">⌘↵</span>';
+    els.feedback.className = "feedback hidden";
+    els.feedback.innerHTML = "";
+    hideTopNote();
+
+    showScreen("train");
+    editor.setReadOnly(false);
+    editor.setValue(FREE_STARTER);
+    editor.focus();
+  }
+
+  async function runFreeCode() {
+    if (!state.freeMode || state.checking) return;
+    const code = editor.getValue();
+    if (!code.trim()) {
+      showFeedback("error", "Пустой код", ["Напиши программу и попробуй снова."]);
+      editor.focus();
+      return;
+    }
+
+    state.checking = true;
+    els.runBtn.disabled = true;
+    els.runBtn.textContent = "Запускаю…";
+    editor.setReadOnly(true);
+
+    try {
+      const data = await api("/api/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: code }),
+      });
+      showRunResult(data);
+    } catch (err) {
+      showFeedback("error", "Ошибка запуска", [err.message]);
+    } finally {
+      state.checking = false;
+      els.runBtn.disabled = false;
+      els.runBtn.innerHTML = 'Запустить <span class="key-hint">⌘↵</span>';
+      editor.setReadOnly(false);
+      editor.focus();
+    }
+  }
+
+  function showRunResult(data) {
+    const ok = !!data.ok;
+    els.feedback.className = "feedback " + (ok ? "success" : "error");
+
+    let html =
+      '<div class="feedback-title"><span aria-hidden="true">' +
+      (ok ? "✓" : "!") +
+      "</span><span>" +
+      (ok ? "Программа выполнилась" : "Ошибка выполнения") +
+      "</span></div>";
+
+    const output = String(data.output || "");
+    if (output.trim()) {
+      html += '<pre class="output-pre">' + escapeHtml(output) + "</pre>";
+    }
+
+    const errors = Array.isArray(data.errors) ? data.errors : [];
+    if (errors.length) {
+      html += "<ul>" + errors.map((e) => "<li>" + formatInline(e) + "</li>").join("") + "</ul>";
+    }
+
+    if (!output.trim() && !errors.length) {
+      html += '<div class="feedback-meta">Программа завершилась без вывода.</div>';
+    }
+    if (typeof data.durationMs === "number") {
+      html += '<div class="feedback-meta">Запуск: ' + formatDuration(data.durationMs) + "</div>";
+    }
+
+    els.feedback.innerHTML = html;
+    els.feedback.classList.remove("hidden");
   }
 
   // ---------- training ----------
@@ -471,7 +579,7 @@
     const task = state.current;
     const topic = selectedTopic();
 
-    els.metaTopic.textContent = topic.id === "all" ? task.topicTitle : topic.title;
+    els.metaTopic.textContent = topic.id === "mixed" ? task.topicTitle : topic.title;
     if (!state.infinite) {
       els.metaCount.textContent = "Задание " + (index + 1) + " из " + state.tasks.length;
     }
@@ -522,6 +630,10 @@
   }
 
   async function checkAnswer() {
+    if (state.freeMode) {
+      await runFreeCode();
+      return;
+    }
     if (state.checking) return;
     if (state.solved) {
       await goNext();
@@ -625,7 +737,7 @@
   }
 
   async function skipTask() {
-    if (state.checking) return;
+    if (state.freeMode || state.checking) return;
     stopTimer();
     recordResult("skipped");
     updateProgress();
@@ -854,9 +966,19 @@
   function showStart() {
     stopTimer();
     state.finished = true;
+    state.freeMode = false;
     state.tasks = [];
     state.results = [];
     state.current = null;
+    els.screens.train.classList.remove("free-mode");
+    els.runBtn.classList.add("hidden");
+    els.runBtn.disabled = false;
+    els.runBtn.innerHTML = 'Запустить <span class="key-hint">⌘↵</span>';
+    els.checkBtn.classList.remove("hidden");
+    els.skipBtn.classList.remove("hidden");
+    els.nextBtn.classList.add("hidden");
+    els.feedback.className = "feedback hidden";
+    els.feedback.innerHTML = "";
     els.trainMeta.classList.add("hidden");
     els.trainMeta.classList.remove("infinite");
     els.timerPill.classList.add("hidden");
@@ -923,10 +1045,15 @@
     });
 
     els.startBtn.addEventListener("click", () => startSession(state.topic));
+    els.freeModeBtn.addEventListener("click", enterFreeMode);
     els.checkBtn.addEventListener("click", checkAnswer);
     els.skipBtn.addEventListener("click", skipTask);
     els.nextBtn.addEventListener("click", goNext);
-    els.finishBtn.addEventListener("click", openFinishDialog);
+    els.runBtn.addEventListener("click", runFreeCode);
+    els.finishBtn.addEventListener("click", () => {
+      if (state.freeMode) showStart();
+      else openFinishDialog();
+    });
 
     els.cancelFinish.addEventListener("click", () => els.finishDialog.close());
     els.confirmFinish.addEventListener("click", () => {
@@ -942,7 +1069,9 @@
     els.menuBtn.addEventListener("click", showStart);
 
     els.brandBtn.addEventListener("click", () => {
-      if (!els.screens.train.classList.contains("hidden")) {
+      if (state.freeMode) {
+        showStart();
+      } else if (!els.screens.train.classList.contains("hidden")) {
         openFinishDialog();
       } else if (!els.screens.results.classList.contains("hidden")) {
         showStart();
@@ -955,7 +1084,8 @@
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
         if (!els.screens.train.classList.contains("hidden") && !els.finishDialog.open) {
           e.preventDefault();
-          if (state.solved) goNext();
+          if (state.freeMode) runFreeCode();
+          else if (state.solved) goNext();
           else checkAnswer();
         }
         return;
@@ -1007,10 +1137,12 @@
         els.cursorPos.textContent = "Ln " + line + ", Col " + col;
       },
       onSubmit: async () => {
-        if (state.solved) await goNext();
+        if (state.freeMode) await runFreeCode();
+        else if (state.solved) await goNext();
         else await checkAnswer();
       },
       onSkip: () => {
+        if (state.freeMode) return;
         if (els.screens.train.classList.contains("hidden") || els.finishDialog.open) return;
         if (state.solved || state.checking) return;
         skipTask();
