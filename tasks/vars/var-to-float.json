@@ -1,0 +1,31 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `ToFloat(n int) float64`, которая возвращает число `n`, преобразованное в `float64`. Например, `ToFloat({{n}})` должно вернуть `{{n}}` как вещественное число.",
+  "requirements": [
+    "Сигнатура: `func ToFloat(n int) float64`.",
+    "Используй явное преобразование типа `float64(n)`."
+  ],
+  "testFile": "testdata/var-to-float_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "ToFloat",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "float64"
+      ]
+    }
+  ],
+  "values": [
+    {
+      "n": {
+        "$int": [
+          1,
+          200
+        ]
+      }
+    }
+  ]
+}

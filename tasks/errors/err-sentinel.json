@@ -1,0 +1,30 @@
+{
+  "difficulty": 3,
+  "prompt": "Объяви sentinel-ошибку `ErrNotFound` через `errors.New` и напиши функцию `Find(nums []int, target int) (int, error)`, которая возвращает индекс первого вхождения или `-1, ErrNotFound`.",
+  "requirements": [
+    "`ErrNotFound` — переменная пакета типа `error`.",
+    "Сигнатура: `func Find(nums []int, target int) (int, error)`.",
+    "Если элемент не найден, верни именно `ErrNotFound`."
+  ],
+  "testFile": "testdata/err-sentinel_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Find",
+      "params": [
+        "[]int",
+        "int"
+      ],
+      "results": [
+        "int",
+        "error"
+      ]
+    },
+    {
+      "kind": "varExists",
+      "name": "ErrNotFound",
+      "type": "error",
+      "message": "Объяви переменную `ErrNotFound` типа `error`."
+    }
+  ]
+}

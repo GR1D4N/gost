@@ -1,0 +1,33 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `Classify(n int) string`: отрицательные → `\"neg\"`, ноль → `\"zero\"`, положительные → `\"pos\"`. Используй ранние `return` без `else`.",
+  "requirements": [
+    "Сигнатура: `func Classify(n int) string`.",
+    "В теле используй ранние возвраты.",
+    "Для -2 → \"neg\", 0 → \"zero\", 3 → \"pos\"."
+  ],
+  "testFile": "testdata/cond-early-return_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Classify",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Classify",
+      "nodes": [
+        "if"
+      ],
+      "message": "В функции `Classify` нужен `if`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

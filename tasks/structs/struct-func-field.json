@@ -1,0 +1,32 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `Handler` с полем `Fn func(int) int` и метод `Call(v int) int`, который вызывает `Fn` с переданным значением.",
+  "requirements": [
+    "Поле `Fn` имеет тип `func(int) int`.",
+    "Метод `Call(v int) int` возвращает `h.Fn(v)`."
+  ],
+  "testFile": "testdata/struct-func-field_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Handler",
+      "fields": {
+        "Fn": "func(int) int"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "Handler",
+      "name": "Call",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

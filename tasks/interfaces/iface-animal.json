@@ -1,0 +1,55 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи интерфейс `Animal` с методом `Sound() string`. Затем определи структуры `Dog` и `Cat`, реализующие этот интерфейс, и функцию `MakeSound(a Animal) string`, возвращающую звук животного.",
+  "requirements": [
+    "`Dog.Sound()` возвращает `\"Woof!\"`, `Cat.Sound()` — `\"Meow!\"`.",
+    "`MakeSound` принимает `Animal` и возвращает `string`.",
+    "Структуры `Dog` и `Cat` могут быть пустыми."
+  ],
+  "testFile": "testdata/iface-animal_test.go",
+  "checks": [
+    {
+      "kind": "interface",
+      "name": "Animal",
+      "methods": {
+        "Sound": "Sound() string"
+      }
+    },
+    {
+      "kind": "typeExists",
+      "name": "Dog"
+    },
+    {
+      "kind": "typeExists",
+      "name": "Cat"
+    },
+    {
+      "kind": "method",
+      "receiver": "Dog",
+      "name": "Sound",
+      "params": [],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "method",
+      "receiver": "Cat",
+      "name": "Sound",
+      "params": [],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "func",
+      "name": "MakeSound",
+      "params": [
+        "Animal"
+      ],
+      "results": [
+        "string"
+      ]
+    }
+  ]
+}

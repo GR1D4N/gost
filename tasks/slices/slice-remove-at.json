@@ -1,0 +1,27 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `RemoveAt(nums []int, i int) []int`, которая возвращает срез без элемента с индексом `i`. Считаем, что индекс корректный.",
+  "requirements": [
+    "Сигнатура: `func RemoveAt(nums []int, i int) []int`.",
+    "Используй срезы и `append`."
+  ],
+  "testFile": "testdata/slice-remove-at_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "RemoveAt",
+      "params": [
+        "[]int",
+        "int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "builtin",
+      "function": "append",
+      "message": "Используй `append` для склейки частей среза."
+    }
+  ]
+}

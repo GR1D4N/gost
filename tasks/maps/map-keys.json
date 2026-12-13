@@ -1,0 +1,34 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `Keys(m map[string]int) []string`, которая возвращает срез всех ключей мапы. Порядок не важен.",
+  "requirements": [
+    "Сигнатура: `func Keys(m map[string]int) []string`.",
+    "Создай срез и добавляй ключи через `append`."
+  ],
+  "testFile": "testdata/map-keys_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Keys",
+      "params": [
+        "map[string]int"
+      ],
+      "results": [
+        "[]string"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Keys",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `Keys` нужен `for ... range`."
+    },
+    {
+      "kind": "builtin",
+      "function": "append",
+      "message": "Используй `append` для сборки ключей."
+    }
+  ]
+}

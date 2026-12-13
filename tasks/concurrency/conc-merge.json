@@ -1,0 +1,39 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши функцию `Merge(a, b <-chan int) <-chan int`, которая возвращает один канал со всеми значениями из `a` и `b`. Канал результата должен закрыться, когда закроются оба входных.",
+  "requirements": [
+    "Сигнатура: `func Merge(a, b <-chan int) <-chan int`.",
+    "Используй горутины (`go`) и `waitgroup` или два фоновых чтения.",
+    "Закрой результат через `close` после завершения обоих источников."
+  ],
+  "testFile": "testdata/conc-merge_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Merge",
+      "params": [
+        "<-chan int",
+        "<-chan int"
+      ],
+      "results": [
+        "<-chan int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Merge",
+      "nodes": [
+        "go"
+      ],
+      "message": "В функции `Merge` нужен запуск горутины через `go`."
+    },
+    {
+      "kind": "node",
+      "function": "Merge",
+      "nodes": [
+        "chan"
+      ],
+      "message": "В функции `Merge` нужен канал."
+    }
+  ]
+}

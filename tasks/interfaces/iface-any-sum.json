@@ -1,0 +1,41 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `SumNumbers(values ...any) float64`, которая суммирует только значения типов `int` и `float64`, игнорируя остальные. Используй type switch.",
+  "requirements": [
+    "Сигнатура: `func SumNumbers(values ...any) float64`.",
+    "Внутри используй `switch v := value.(type)`.",
+    "Строки, bool и прочие типы пропускаются."
+  ],
+  "testFile": "testdata/iface-any-sum_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SumNumbers",
+      "params": [
+        "...any"
+      ],
+      "results": [
+        "float64"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SumNumbers",
+      "nodes": [
+        "typeswitch"
+      ],
+      "message": "Используй type switch."
+    },
+    {
+      "kind": "node",
+      "function": "SumNumbers",
+      "nodes": [
+        "range"
+      ],
+      "message": "Перебери значения через `range`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

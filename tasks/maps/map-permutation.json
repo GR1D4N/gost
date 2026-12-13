@@ -1,0 +1,39 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `IsPermutation(a, b []int) bool`: проверь, что срезы содержат одинаковый набор значений с одинаковыми кратностями. Используй мапу счётчиков.",
+  "requirements": [
+    "Сигнатура: `func IsPermutation(a, b []int) bool`.",
+    "Сначала сравни длины, затем считай вхождения в мапе.",
+    "Для `[1,2,2]` и `[2,1,2]` — `true`, для `[1,2]` и `[1,3]` — `false`."
+  ],
+  "testFile": "testdata/map-permutation_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "IsPermutation",
+      "params": [
+        "[]int",
+        "[]int"
+      ],
+      "results": [
+        "bool"
+      ]
+    },
+    {
+      "kind": "mapType",
+      "type": "map[int]int",
+      "message": "Используй мапу счётчиков `map[int]int`."
+    },
+    {
+      "kind": "node",
+      "function": "IsPermutation",
+      "nodes": [
+        "range"
+      ],
+      "message": "Перебирай срезы через `range`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

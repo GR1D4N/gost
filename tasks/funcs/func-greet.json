@@ -1,0 +1,22 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `Greet(name string) string`, которая возвращает приветствие в формате `Привет, <name>!`.",
+  "requirements": [
+    "Сигнатура: `func Greet(name string) string`.",
+    "Для пустого имени результат — `Привет, !`.",
+    "Используй конкатенацию строк или `fmt.Sprintf`."
+  ],
+  "testFile": "testdata/func-greet_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Greet",
+      "params": [
+        "string"
+      ],
+      "results": [
+        "string"
+      ]
+    }
+  ]
+}

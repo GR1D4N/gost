@@ -1,0 +1,64 @@
+{
+  "difficulty": 1,
+  "prompt": "На уровне пакета объяви константу `{{name}}` со значением `{{value}}`.",
+  "requirements": [
+    "Используй ключевое слово `const`.",
+    "Значение константы — `{{value}}`."
+  ],
+  "checks": [
+    {
+      "kind": "const",
+      "name": "{{name}}",
+      "value": "{{value}}"
+    }
+  ],
+  "values": [
+    {
+      "name": "MaxRetries",
+      "value": {
+        "$int": [
+          2,
+          9
+        ]
+      }
+    },
+    {
+      "name": "AppName",
+      "value": {
+        "$string": [
+          "gost",
+          "trainer",
+          "playground"
+        ]
+      }
+    },
+    {
+      "name": "Pi",
+      "value": {
+        "$pick": [
+          "3.14",
+          "3.14159",
+          "2.71"
+        ]
+      }
+    },
+    {
+      "name": "DefaultPort",
+      "value": {
+        "$int": [
+          1024,
+          9999
+        ]
+      }
+    },
+    {
+      "name": "DebugMode",
+      "value": {
+        "$bool": [
+          true,
+          false
+        ]
+      }
+    }
+  ]
+}

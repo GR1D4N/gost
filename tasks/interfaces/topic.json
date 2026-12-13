@@ -1,0 +1,6 @@
+{
+  "title": "Интерфейсы",
+  "tag": "iface",
+  "description": "Контракты, реализация и type switch.",
+  "order": 80
+}

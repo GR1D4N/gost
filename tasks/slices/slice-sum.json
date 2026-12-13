@@ -1,0 +1,29 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `SumSlice(nums []int) int`, которая возвращает сумму элементов среза. Для пустого среза верни `0`.",
+  "requirements": [
+    "Сигнатура: `func SumSlice(nums []int) int`.",
+    "Перебери элементы через `for ... range`."
+  ],
+  "testFile": "testdata/slice-sum_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SumSlice",
+      "params": [
+        "[]int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SumSlice",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `SumSlice` нужен `for ... range`."
+    }
+  ]
+}

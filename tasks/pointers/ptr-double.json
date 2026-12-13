@@ -1,0 +1,19 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `Double(p *int)`, которая удваивает значение по указателю.",
+  "requirements": [
+    "Сигнатура: `func Double(p *int)`.",
+    "Измени значение через `*p`."
+  ],
+  "testFile": "testdata/ptr-double_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Double",
+      "params": [
+        "*int"
+      ],
+      "results": []
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `Evens(nums []int) []int`, которая возвращает новый срез только с чётными числами.",
+  "requirements": [
+    "Сигнатура: `func Evens(nums []int) []int`.",
+    "Сохраняй исходный порядок.",
+    "Если чётных чисел нет, верни пустой срез (длины 0)."
+  ],
+  "testFile": "testdata/slice-evens_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Evens",
+      "params": [
+        "[]int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Evens",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `Evens` нужен `for ... range`."
+    },
+    {
+      "kind": "builtin",
+      "function": "append",
+      "message": "Используй `append` для сборки результата."
+    }
+  ]
+}

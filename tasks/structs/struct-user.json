@@ -1,0 +1,20 @@
+{
+  "difficulty": 1,
+  "prompt": "Определи структуру `User` с двумя экспортируемыми полями: `Name` типа `string` и `Age` типа `int`.",
+  "requirements": [
+    "Имя типа — `User`.",
+    "Поле `Name` имеет тип `string`.",
+    "Поле `Age` имеет тип `int`."
+  ],
+  "testFile": "testdata/struct-user_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "User",
+      "fields": {
+        "Name": "string",
+        "Age": "int"
+      }
+    }
+  ]
+}

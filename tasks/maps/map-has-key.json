@@ -1,0 +1,26 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `HasKey(m map[string]int, key string) bool`, которая проверяет наличие ключа в мапе, даже если значение равно нулю.",
+  "requirements": [
+    "Сигнатура: `func HasKey(m map[string]int, key string) bool`.",
+    "Используй идиому `value, ok := m[key]`."
+  ],
+  "testFile": "testdata/map-has-key_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "HasKey",
+      "params": [
+        "map[string]int",
+        "string"
+      ],
+      "results": [
+        "bool"
+      ]
+    },
+    {
+      "kind": "commaOK",
+      "message": "Используй comma-ok: `value, ok := m[key]`."
+    }
+  ]
+}

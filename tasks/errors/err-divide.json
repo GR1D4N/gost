@@ -1,0 +1,30 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `Divide(a, b float64) (float64, error)`, которая делит `a` на `b`. Если `b == 0`, верни `0` и ошибку, созданную через `errors.New`.",
+  "requirements": [
+    "Сигнатура: `func Divide(a, b float64) (float64, error)`.",
+    "При делении на ноль верни ненулевую ошибку.",
+    "Используй `errors.New` (импортируй `errors`)."
+  ],
+  "testFile": "testdata/err-divide_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Divide",
+      "params": [
+        "float64",
+        "float64"
+      ],
+      "results": [
+        "float64",
+        "error"
+      ]
+    },
+    {
+      "kind": "call",
+      "package": "errors",
+      "function": "New",
+      "message": "Используй `errors.New` для создания ошибки."
+    }
+  ]
+}

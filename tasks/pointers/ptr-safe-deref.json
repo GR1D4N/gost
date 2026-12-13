@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `SafeDeref(p *int) int`, которая возвращает значение по указателю, а для `nil` возвращает `0`.",
+  "requirements": [
+    "Сигнатура: `func SafeDeref(p *int) int`.",
+    "Проверь `p == nil` перед разыменованием."
+  ],
+  "testFile": "testdata/ptr-safe-deref_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SafeDeref",
+      "params": [
+        "*int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SafeDeref",
+      "nodes": [
+        "if"
+      ],
+      "message": "В функции `SafeDeref` нужна проверка на `nil` через `if`."
+    }
+  ]
+}

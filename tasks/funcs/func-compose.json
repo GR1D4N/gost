@@ -1,0 +1,34 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `Compose(f, g func(int) int) func(int) int`, возвращающую функцию, которая вычисляет `f(g(x))`.",
+  "requirements": [
+    "Сигнатура: `func Compose(f, g func(int) int) func(int) int`.",
+    "Результат — замыкание, вызывающее `f(g(x))`.",
+    "Compose(double, inc)(3) = 8."
+  ],
+  "testFile": "testdata/func-compose_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Compose",
+      "params": [
+        "func(int) int",
+        "func(int) int"
+      ],
+      "results": [
+        "func(int) int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Compose",
+      "nodes": [
+        "funclit"
+      ],
+      "message": "Верни литерал функции."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

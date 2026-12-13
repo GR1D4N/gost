@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `CountVowels(s string) int`, которая считает количество строчных гласных `a`, `e`, `i`, `o`, `u` в строке.",
+  "requirements": [
+    "Сигнатура: `func CountVowels(s string) int`.",
+    "Перебирай строку через `for ... range`."
+  ],
+  "testFile": "testdata/loop-vowels_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "CountVowels",
+      "params": [
+        "string"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "CountVowels",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `CountVowels` нужен `for ... range`."
+    }
+  ]
+}

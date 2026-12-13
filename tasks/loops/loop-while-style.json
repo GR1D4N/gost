@@ -1,0 +1,40 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `CollatzSteps(n int) int`, считающий число шагов до 1: чётное число делится на 2, нечётное — `3n+1`. Используй цикл `for n != 1` без init и post. Например, начни с n = {{n}}.",
+  "requirements": [
+    "Сигнатура: `func CollatzSteps(n int) int`.",
+    "Используй `for n != 1 { ... }`.",
+    "Для 1 → 0, для 6 → 8."
+  ],
+  "testFile": "testdata/loop-while-style_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "CollatzSteps",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "CollatzSteps",
+      "nodes": [
+        "for"
+      ],
+      "message": "Используй цикл `for n != 1`."
+    }
+  ],
+  "values": [
+    {
+      "n": {
+        "$int": [
+          3,
+          20
+        ]
+      }
+    }
+  ]
+}

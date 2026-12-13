@@ -1,0 +1,49 @@
+{
+  "difficulty": 3,
+  "prompt": "Определи интерфейс `Storage` с методами `Get(key string) (string, bool)` и `Set(key, value string)`, а также структуру `MapStorage` с полем `data map[string]string`, реализующую этот интерфейс через указательный получатель.",
+  "requirements": [
+    "Поле структуры называется `data` и имеет тип `map[string]string`.",
+    "`Set` записывает значение в мапу (саму мапу создавать не нужно — она передаётся при инициализации).",
+    "`Get` возвращает значение и признак наличия ключа."
+  ],
+  "testFile": "testdata/iface-storage_test.go",
+  "checks": [
+    {
+      "kind": "interface",
+      "name": "Storage",
+      "methods": {
+        "Get": "Get(string) (string, bool)",
+        "Set": "Set(string, string)"
+      }
+    },
+    {
+      "kind": "struct",
+      "name": "MapStorage",
+      "fields": {
+        "data": "map[string]string"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "MapStorage",
+      "name": "Get",
+      "params": [
+        "string"
+      ],
+      "results": [
+        "string",
+        "bool"
+      ]
+    },
+    {
+      "kind": "method",
+      "receiver": "MapStorage",
+      "name": "Set",
+      "params": [
+        "string",
+        "string"
+      ],
+      "results": []
+    }
+  ]
+}

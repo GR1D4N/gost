@@ -1,0 +1,46 @@
+{
+  "difficulty": 3,
+  "prompt": "Определи интерфейс `Shape` с методом `Area() float64`, структуру `Rectangle` с полями `Width` и `Height` типа `float64`, реализующую `Shape`, и функцию `TotalArea(shapes []Shape) float64`, суммирующую площади.",
+  "requirements": [
+    "`Rectangle.Area()` возвращает произведение ширины и высоты.",
+    "`TotalArea` перебирает срез и суммирует `Area()` каждого элемента.",
+    "Для пустого среза верни `0`."
+  ],
+  "testFile": "testdata/iface-total-area_test.go",
+  "checks": [
+    {
+      "kind": "interface",
+      "name": "Shape",
+      "methods": {
+        "Area": "Area() float64"
+      }
+    },
+    {
+      "kind": "struct",
+      "name": "Rectangle",
+      "fields": {
+        "Width": "float64",
+        "Height": "float64"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "Rectangle",
+      "name": "Area",
+      "params": [],
+      "results": [
+        "float64"
+      ]
+    },
+    {
+      "kind": "func",
+      "name": "TotalArea",
+      "params": [
+        "[]Shape"
+      ],
+      "results": [
+        "float64"
+      ]
+    }
+  ]
+}

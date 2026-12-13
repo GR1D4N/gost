@@ -1,0 +1,28 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `AppendUnique(nums []int, v int) []int`, которая добавляет `v` в конец среза, только если такого значения ещё нет.",
+  "requirements": [
+    "Сигнатура: `func AppendUnique(nums []int, v int) []int`.",
+    "Используй `append` для добавления.",
+    "Если значение уже есть, верни исходный срез без изменений."
+  ],
+  "testFile": "testdata/slice-append-unique_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "AppendUnique",
+      "params": [
+        "[]int",
+        "int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "builtin",
+      "function": "append",
+      "message": "Используй `append` для добавления значения."
+    }
+  ]
+}

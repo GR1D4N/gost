@@ -13,12 +13,8 @@ const (
 	defaultMaxCodeBytes       = 256 << 10
 	defaultMaxBodyBytes       = 320 << 10
 	defaultMaxHeaderBytes     = 16 << 10
-	defaultCheckDuration      = 30 * time.Second
-	defaultCompilerTimeout    = 20 * time.Second
-	defaultCommandTimeout     = 25 * time.Second
+	defaultCheckDuration      = 40 * time.Second
 	defaultMaxConcurrentCheck = 8
-	defaultMaxOutputBytes     = 64 << 10
-	defaultMaxGoThreads       = 2
 )
 
 func envInt(name string, fallback int) int {

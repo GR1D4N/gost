@@ -1,0 +1,46 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `CountAdds(n int) int64`: запусти `n` горутин, каждая увеличивает общий счётчик через `atomic.AddInt64`, и верни итог. Дождись всех через `sync.WaitGroup`.",
+  "requirements": [
+    "Сигнатура: `func CountAdds(n int) int64`.",
+    "Используй `atomic.AddInt64(&total, 1)`.",
+    "Дождись горутин через `wg.Wait()`."
+  ],
+  "testFile": "testdata/conc-atomic_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "CountAdds",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "int64"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "CountAdds",
+      "nodes": [
+        "go"
+      ],
+      "message": "Запусти `n` горутин через `go`."
+    },
+    {
+      "kind": "call",
+      "package": "atomic",
+      "function": "AddInt64",
+      "message": "Используй `atomic.AddInt64`."
+    },
+    {
+      "kind": "methodCall",
+      "function": "CountAdds",
+      "receiver": "wg",
+      "method": "Wait",
+      "message": "Дождись горутин через `wg.Wait()`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

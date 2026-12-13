@@ -1,0 +1,30 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `Book` с полями `Title string`, `Author string` и `Year int`, а также метод `IsClassic() bool`, который возвращает `true`, если книга издана раньше 1950 года.",
+  "requirements": [
+    "Все три поля экспортируемые и имеют указанные типы.",
+    "`IsClassic` использует получатель-значение или указатель и возвращает `bool`.",
+    "Порог — строго `Year < 1950`."
+  ],
+  "testFile": "testdata/struct-book_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Book",
+      "fields": {
+        "Title": "string",
+        "Author": "string",
+        "Year": "int"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "Book",
+      "name": "IsClassic",
+      "params": [],
+      "results": [
+        "bool"
+      ]
+    }
+  ]
+}

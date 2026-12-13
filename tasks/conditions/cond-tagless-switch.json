@@ -1,0 +1,33 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `Bump(n int) int`: если n < 0 — верни 0, если n == 0 — 1, иначе n+1. Используй `switch` без выражения (`switch { ... }`), а не цепочку `if`.",
+  "requirements": [
+    "Сигнатура: `func Bump(n int) int`.",
+    "Используй `switch` без выражения.",
+    "Для -3 → 0, 0 → 1, 4 → 5."
+  ],
+  "testFile": "testdata/cond-tagless-switch_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Bump",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Bump",
+      "nodes": [
+        "switch"
+      ],
+      "message": "В функции `Bump` нужен `switch` без выражения."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `Shipping(zone int) int`, которая считает стоимость доставки накопительно: зона 3 добавляет 30, зона 2 добавляет 20, зона 1 добавляет 10. Для 1 → 60, 2 → 50, 3 → 30, остальные → 0. Используй `switch` с `fallthrough`, чтобы младшие зоны добавляли свои надбавки.",
+  "requirements": [
+    "Сигнатура: `func Shipping(zone int) int`.",
+    "В `switch` должен быть `fallthrough`.",
+    "Для 1 → 60, 2 → 50, 3 → 30, 4 → 0."
+  ],
+  "testFile": "testdata/cond-fallthrough_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Shipping",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Shipping",
+      "nodes": [
+        "switch"
+      ],
+      "message": "В функции `Shipping` нужен `switch`."
+    },
+    {
+      "kind": "node",
+      "function": "Shipping",
+      "nodes": [
+        "fallthrough"
+      ],
+      "message": "Используй `fallthrough` в `switch`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

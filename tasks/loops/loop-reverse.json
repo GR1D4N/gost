@@ -1,0 +1,30 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `ReverseString(s string) string`, которая возвращает строку в обратном порядке (только ASCII).",
+  "requirements": [
+    "Сигнатура: `func ReverseString(s string) string`.",
+    "Используй цикл по строке или срезу байтов."
+  ],
+  "testFile": "testdata/loop-reverse_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "ReverseString",
+      "params": [
+        "string"
+      ],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "ReverseString",
+      "nodes": [
+        "for",
+        "range"
+      ],
+      "message": "В функции `ReverseString` нужен цикл."
+    }
+  ]
+}

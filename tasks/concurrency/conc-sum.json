@@ -1,0 +1,39 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши функцию `SumConcurrent(nums []int) int`, которая считает сумму элементов среза, запустив хотя бы одну горутину и передав результат через канал.",
+  "requirements": [
+    "Сигнатура: `func SumConcurrent(nums []int) int`.",
+    "Используй `go` для запуска горутины.",
+    "Результат должен приходить через канал, созданный через `make(chan ...)`.",
+    "Для пустого среза верни `0`."
+  ],
+  "testFile": "testdata/conc-sum_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SumConcurrent",
+      "params": [
+        "[]int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SumConcurrent",
+      "nodes": [
+        "go"
+      ],
+      "message": "В функции `SumConcurrent` нужен запуск горутины через `go`."
+    },
+    {
+      "kind": "node",
+      "function": "SumConcurrent",
+      "nodes": [
+        "chan"
+      ],
+      "message": "В функции `SumConcurrent` нужен канал."
+    }
+  ]
+}

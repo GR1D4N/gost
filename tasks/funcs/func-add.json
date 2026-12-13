@@ -1,0 +1,22 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `Add(a, b int) int`, которая возвращает сумму двух целых чисел.",
+  "requirements": [
+    "Сигнатура: `func Add(a, b int) int`.",
+    "Верни результат через `return`."
+  ],
+  "testFile": "testdata/func-add_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Add",
+      "params": [
+        "int",
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    }
+  ]
+}

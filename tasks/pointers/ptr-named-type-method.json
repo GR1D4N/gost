@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи тип `Temperature float64` и метод `Raise(d float64)` с указательным получателем, который прибавляет `d` к значению.",
+  "requirements": [
+    "`Temperature` — именованный тип на основе `float64`.",
+    "Метод `Raise` имеет указательный получатель.",
+    "После `Raise` значение увеличивается на переданное число."
+  ],
+  "testFile": "testdata/ptr-named-type-method_test.go",
+  "checks": [
+    {
+      "kind": "typeExists",
+      "name": "Temperature"
+    },
+    {
+      "kind": "method",
+      "receiver": "Temperature",
+      "name": "Raise",
+      "params": [
+        "float64"
+      ],
+      "results": [],
+      "pointer": true
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

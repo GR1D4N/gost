@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `Invert(m map[string]int) map[int]string`, которая меняет местами ключи и значения.",
+  "requirements": [
+    "Сигнатура: `func Invert(m map[string]int) map[int]string`.",
+    "Считаем, что значения не повторяются."
+  ],
+  "testFile": "testdata/map-invert_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Invert",
+      "params": [
+        "map[string]int"
+      ],
+      "results": [
+        "map[int]string"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Invert",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `Invert` нужен `for ... range`."
+    }
+  ]
+}

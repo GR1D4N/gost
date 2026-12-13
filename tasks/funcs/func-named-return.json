@@ -1,0 +1,27 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `DivMod(a, b int) (q, r int)` с именованными результатами и голым `return` без значений. Для 17 и 5 верни 3 и 2.",
+  "requirements": [
+    "Сигнатура: `func DivMod(a, b int) (q, r int)`.",
+    "Результаты должны быть именованными.",
+    "Используй `return` без значений."
+  ],
+  "testFile": "testdata/func-named-return_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "DivMod",
+      "params": [
+        "int",
+        "int"
+      ],
+      "results": [
+        "int",
+        "int"
+      ]
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

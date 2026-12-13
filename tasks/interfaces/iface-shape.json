@@ -1,0 +1,18 @@
+{
+  "difficulty": 1,
+  "prompt": "Определи интерфейс `Shape` с единственным методом `Area() float64`.",
+  "requirements": [
+    "Имя интерфейса — `Shape`.",
+    "Метод называется `Area`, не принимает аргументов и возвращает `float64`."
+  ],
+  "testFile": "testdata/iface-shape_test.go",
+  "checks": [
+    {
+      "kind": "interface",
+      "name": "Shape",
+      "methods": {
+        "Area": "Area() float64"
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `SumTo(n int) int`, которая возвращает сумму всех целых чисел от 1 до `n` включительно. Используй цикл `for`.",
+  "requirements": [
+    "Сигнатура: `func SumTo(n int) int`.",
+    "Для `n ≤ 0` верни `0`.",
+    "Не используй формулу суммы — нужен цикл."
+  ],
+  "testFile": "testdata/loop-sum_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SumTo",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SumTo",
+      "nodes": [
+        "for"
+      ],
+      "message": "В функции `SumTo` нужен цикл `for`."
+    }
+  ]
+}

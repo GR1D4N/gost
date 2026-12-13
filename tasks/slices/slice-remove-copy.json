@@ -1,0 +1,38 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `RemoveFirst(s []int) []int`, удаляющую первый элемент сдвигом через `copy` и усечением среза. Для пустого среза верни его же.",
+  "requirements": [
+    "Сигнатура: `func RemoveFirst(s []int) []int`.",
+    "Сдвинь элементы через встроенную `copy`.",
+    "Верни срез короче на один элемент."
+  ],
+  "testFile": "testdata/slice-remove-copy_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "RemoveFirst",
+      "params": [
+        "[]int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "builtin",
+      "function": "copy",
+      "message": "Сдвигай элементы через `copy`."
+    },
+    {
+      "kind": "node",
+      "function": "RemoveFirst",
+      "nodes": [
+        "slice"
+      ],
+      "message": "Усеки срез выражением вида `s[:len(s)-1]`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

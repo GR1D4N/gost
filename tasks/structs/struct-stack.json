@@ -1,0 +1,53 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `Stack` с неэкспортируемым полем `items []int` и методы с указательным получателем: `Push(v int)`, `Pop() (int, bool)` и `Len() int`.",
+  "requirements": [
+    "Поле `items` имеет тип `[]int`.",
+    "`Push` добавляет элемент в конец.",
+    "`Pop` возвращает последний элемент и `false`, если стек пуст."
+  ],
+  "testFile": "testdata/struct-stack_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Stack",
+      "fields": {
+        "items": "[]int"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "Stack",
+      "name": "Push",
+      "params": [
+        "int"
+      ],
+      "results": [],
+      "pointer": true
+    },
+    {
+      "kind": "method",
+      "receiver": "Stack",
+      "name": "Pop",
+      "params": [],
+      "results": [
+        "int",
+        "bool"
+      ],
+      "pointer": true
+    },
+    {
+      "kind": "method",
+      "receiver": "Stack",
+      "name": "Len",
+      "params": [],
+      "results": [
+        "int"
+      ],
+      "pointer": true
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

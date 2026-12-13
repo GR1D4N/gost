@@ -1,0 +1,43 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `FindPair(matrix [][]int, target int) (int, int)`: найди соседние по строке элементы, сумма которых равна target, и верни их индексы. Если пары нет — `-1, -1`. Используй вложенные циклы и `break` с меткой, чтобы выйти сразу из обоих.",
+  "requirements": [
+    "Сигнатура: `func FindPair(matrix [][]int, target int) (int, int)`.",
+    "Используй метку и `break` с ней.",
+    "Для `[[1,2],[3,4,5]]` и target=7 верни `(1, 0)`."
+  ],
+  "testFile": "testdata/loop-labeled-break_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "FindPair",
+      "params": [
+        "[][]int",
+        "int"
+      ],
+      "results": [
+        "int",
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "FindPair",
+      "nodes": [
+        "range"
+      ],
+      "message": "Перебирай строки и элементы через `range`."
+    },
+    {
+      "kind": "node",
+      "function": "FindPair",
+      "nodes": [
+        "label"
+      ],
+      "message": "Используй `break` с меткой."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

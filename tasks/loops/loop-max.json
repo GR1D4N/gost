@@ -1,0 +1,31 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `MaxSlice(nums []int) int`, которая возвращает максимальный элемент непустого среза, перебирая его в цикле.",
+  "requirements": [
+    "Сигнатура: `func MaxSlice(nums []int) int`.",
+    "Гарантируется, что срез не пустой.",
+    "Не используй встроенную функцию `max`."
+  ],
+  "testFile": "testdata/loop-max_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "MaxSlice",
+      "params": [
+        "[]int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "MaxSlice",
+      "nodes": [
+        "range",
+        "for"
+      ],
+      "message": "В функции `MaxSlice` нужен цикл."
+    }
+  ]
+}

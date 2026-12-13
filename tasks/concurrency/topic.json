@@ -1,0 +1,6 @@
+{
+  "title": "Горутины и каналы",
+  "tag": "go",
+  "description": "Горутины, каналы, select и sync.",
+  "order": 110
+}

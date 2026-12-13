@@ -1,0 +1,66 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи тип `ByLen []string` с методами `Len() int`, `Less(i, j int) bool` (по длине строки) и `Swap(i, j int)`, чтобы он реализовал `sort.Interface`. Напиши `SortWords(words []string) []string`, сортирующую копию через `sort.Sort`.",
+  "requirements": [
+    "`ByLen` — именованный тип на основе `[]string`.",
+    "Методы `Len`, `Less`, `Swap` имеют получатель-значение.",
+    "`SortWords` не меняет исходный срез."
+  ],
+  "testFile": "testdata/iface-sort_test.go",
+  "checks": [
+    {
+      "kind": "typeExists",
+      "name": "ByLen"
+    },
+    {
+      "kind": "method",
+      "receiver": "ByLen",
+      "name": "Len",
+      "params": [],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "method",
+      "receiver": "ByLen",
+      "name": "Less",
+      "params": [
+        "int",
+        "int"
+      ],
+      "results": [
+        "bool"
+      ]
+    },
+    {
+      "kind": "method",
+      "receiver": "ByLen",
+      "name": "Swap",
+      "params": [
+        "int",
+        "int"
+      ],
+      "results": []
+    },
+    {
+      "kind": "func",
+      "name": "SortWords",
+      "params": [
+        "[]string"
+      ],
+      "results": [
+        "[]string"
+      ]
+    },
+    {
+      "kind": "call",
+      "package": "sort",
+      "function": "Sort",
+      "message": "Используй `sort.Sort(ByLen(...))`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

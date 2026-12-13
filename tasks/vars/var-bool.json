@@ -1,0 +1,35 @@
+{
+  "difficulty": 1,
+  "prompt": "На уровне пакета объяви переменную `{{name}}` типа `bool` со значением `{{value}}`.",
+  "requirements": [
+    "Имя — `{{name}}`, тип — `bool`.",
+    "Значение — `{{value}}`."
+  ],
+  "checks": [
+    {
+      "kind": "var",
+      "name": "{{name}}",
+      "type": "bool",
+      "value": "{{value}}"
+    }
+  ],
+  "values": [
+    {
+      "name": {
+        "$pick": [
+          "isReady",
+          "enabled",
+          "debug",
+          "hasAccess",
+          "running"
+        ]
+      },
+      "value": {
+        "$bool": [
+          true,
+          false
+        ]
+      }
+    }
+  ]
+}

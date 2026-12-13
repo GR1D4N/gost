@@ -1,0 +1,48 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши `Rotate(a, b, c int) (int, int, int)`, возвращающую значения, сдвинутые влево: `(b, c, a)`. Используй параллельное присваивание в одну строку. Например, `Rotate({{a}}, {{b}}, {{c}})` возвращает `{{b}}, {{c}}, {{a}}`.",
+  "requirements": [
+    "Сигнатура: `func Rotate(a, b, c int) (int, int, int)`.",
+    "Результат — `(b, c, a)`.",
+    "Используй множественное присваивание."
+  ],
+  "testFile": "testdata/var-assign-swap_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Rotate",
+      "params": [
+        "int",
+        "int",
+        "int"
+      ],
+      "results": [
+        "int",
+        "int",
+        "int"
+      ]
+    }
+  ],
+  "values": [
+    {
+      "a": {
+        "$int": [
+          1,
+          9
+        ]
+      },
+      "b": {
+        "$int": [
+          1,
+          9
+        ]
+      },
+      "c": {
+        "$int": [
+          1,
+          9
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши рекурсивную функцию `FactorialRec(n int) int`, которая возвращает факториал числа `n`.",
+  "requirements": [
+    "Сигнатура: `func FactorialRec(n int) int`.",
+    "Базовый случай — `n <= 1`, верни `1`.",
+    "В остальных случаях вызови `FactorialRec(n-1)` внутри функции."
+  ],
+  "testFile": "testdata/func-recursion_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "FactorialRec",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "recursion",
+      "function": "FactorialRec"
+    }
+  ]
+}

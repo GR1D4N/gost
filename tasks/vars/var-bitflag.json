@@ -1,0 +1,50 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи тип `Permission {{kind}}` и флаги через `iota` и сдвиг: `PermRead = 1 << iota`, `PermWrite`, `PermExec`. Напиши `HasPerm(p, flag Permission) bool`, проверяющую флаг через побитовое `&`.",
+  "requirements": [
+    "`Permission` — целочисленный тип `{{kind}}`.",
+    "Флаги `PermRead`, `PermWrite`, `PermExec` должны иметь значения 1, 2 и 4.",
+    "`HasPerm` возвращает `p&flag != 0`."
+  ],
+  "testFile": "testdata/var-bitflag_test.go",
+  "checks": [
+    {
+      "kind": "typeExists",
+      "name": "Permission"
+    },
+    {
+      "kind": "const",
+      "name": "PermRead",
+      "value": "1"
+    },
+    {
+      "kind": "const",
+      "name": "PermWrite",
+      "value": "2"
+    },
+    {
+      "kind": "const",
+      "name": "PermExec",
+      "value": "4"
+    },
+    {
+      "kind": "func",
+      "name": "HasPerm",
+      "params": [
+        "Permission",
+        "Permission"
+      ],
+      "results": [
+        "bool"
+      ]
+    }
+  ],
+  "values": [
+    {
+      "kind": "uint8"
+    },
+    {
+      "kind": "uint16"
+    }
+  ]
+}

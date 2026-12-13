@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `CharCount(s string) map[rune]int`, которая считает, сколько раз встречается каждый символ (руна).",
+  "requirements": [
+    "Сигнатура: `func CharCount(s string) map[rune]int`.",
+    "Перебирай строку через `for ... range` — так ты получаешь руны."
+  ],
+  "testFile": "testdata/map-char-count_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "CharCount",
+      "params": [
+        "string"
+      ],
+      "results": [
+        "map[rune]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "CharCount",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `CharCount` нужен `for ... range`."
+    }
+  ]
+}

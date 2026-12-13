@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `IsVowel(ch rune) bool`, которая проверяет, является ли символ строчной гласной (`a`, `e`, `i`, `o`, `u`). Используй `switch`.",
+  "requirements": [
+    "Сигнатура: `func IsVowel(ch rune) bool`.",
+    "Заглавные гласные и согласные должны возвращать `false`."
+  ],
+  "testFile": "testdata/cond-vowel_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "IsVowel",
+      "params": [
+        "rune"
+      ],
+      "results": [
+        "bool"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "IsVowel",
+      "nodes": [
+        "switch"
+      ],
+      "message": "В функции `IsVowel` нужен `switch`."
+    }
+  ]
+}

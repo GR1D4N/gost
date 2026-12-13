@@ -1,0 +1,31 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `Point` с полями `X` и `Y` типа `int` и метод `Move(dx, dy int)` с указательным получателем, который прибавляет смещение к координатам.",
+  "requirements": [
+    "Поля `X` и `Y` имеют тип `int`.",
+    "`Move` принимает два `int` и ничего не возвращает.",
+    "Получатель метода — `*Point`."
+  ],
+  "testFile": "testdata/struct-point_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Point",
+      "fields": {
+        "X": "int",
+        "Y": "int"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "Point",
+      "name": "Move",
+      "params": [
+        "int",
+        "int"
+      ],
+      "results": [],
+      "pointer": true
+    }
+  ]
+}

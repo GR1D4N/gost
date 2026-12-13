@@ -1,0 +1,28 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши функцию `ParsePositive(s string) (int, error)`, которая преобразует строку в число через `strconv.Atoi` и возвращает ошибку, если число не положительное или преобразование не удалось.",
+  "requirements": [
+    "Сигнатура: `func ParsePositive(s string) (int, error)`.",
+    "Используй `strconv.Atoi` и проверку `n <= 0`."
+  ],
+  "testFile": "testdata/err-parse_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "ParsePositive",
+      "params": [
+        "string"
+      ],
+      "results": [
+        "int",
+        "error"
+      ]
+    },
+    {
+      "kind": "call",
+      "package": "strconv",
+      "function": "Atoi",
+      "message": "Используй `strconv.Atoi` для преобразования строки в число."
+    }
+  ]
+}

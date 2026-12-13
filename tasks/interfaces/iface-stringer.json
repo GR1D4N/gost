@@ -1,0 +1,36 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи тип `Color int` и метод `String() string`: 0 → `red`, 1 → `green`, 2 → `blue`, остальные → `unknown`. Благодаря методу `Color` реализует `fmt.Stringer`.",
+  "requirements": [
+    "`Color` — именованный тип на основе `int`.",
+    "Метод `String` возвращает нужное название.",
+    "Используй `switch` по значению цвета."
+  ],
+  "testFile": "testdata/iface-stringer_test.go",
+  "checks": [
+    {
+      "kind": "typeExists",
+      "name": "Color"
+    },
+    {
+      "kind": "method",
+      "receiver": "Color",
+      "name": "String",
+      "params": [],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "String",
+      "nodes": [
+        "switch"
+      ],
+      "message": "Используй `switch` по значению цвета."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

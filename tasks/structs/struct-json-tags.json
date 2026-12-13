@@ -1,0 +1,23 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `Product` с полями `Name string` и `Price int` и JSON-тегами `json:\"name\"` и `json:\"price,omitempty\"`. При сериализации поля должны называться `name` и `price`.",
+  "requirements": [
+    "Поля называются `Name` и `Price`.",
+    "У `Name` тег `json:\"name\"`, у `Price` — `json:\"price,omitempty\"`.",
+    "`json.Marshal` даёт `{\"name\":...,\"price\":...}`."
+  ],
+  "testFile": "testdata/struct-json-tags_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Product",
+      "fields": {
+        "Name": "string",
+        "Price": "int"
+      }
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

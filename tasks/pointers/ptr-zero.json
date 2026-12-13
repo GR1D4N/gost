@@ -1,0 +1,19 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `SetToZero(p *int)`, которая записывает `0` по указателю.",
+  "requirements": [
+    "Сигнатура: `func SetToZero(p *int)`.",
+    "Присвой значение через `*p`."
+  ],
+  "testFile": "testdata/ptr-zero_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SetToZero",
+      "params": [
+        "*int"
+      ],
+      "results": []
+    }
+  ]
+}

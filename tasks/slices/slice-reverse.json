@@ -1,0 +1,30 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `ReverseSlice(nums []int) []int`, которая возвращает новый срез с элементами в обратном порядке.",
+  "requirements": [
+    "Сигнатура: `func ReverseSlice(nums []int) []int`.",
+    "Не изменяй исходный срез."
+  ],
+  "testFile": "testdata/slice-reverse_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "ReverseSlice",
+      "params": [
+        "[]int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "ReverseSlice",
+      "nodes": [
+        "for",
+        "range"
+      ],
+      "message": "В функции `ReverseSlice` нужен цикл."
+    }
+  ]
+}

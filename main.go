@@ -41,6 +41,8 @@ type sessionCloseRequest struct {
 }
 
 type Server struct {
+	registry   *Registry
+	checker    *checker
 	sessions   *sessionStore
 	checkSem   chan struct{}
 	sessChecks *keyedSemaphore
@@ -56,12 +58,8 @@ type Server struct {
 	maxCheckTime time.Duration
 }
 
-func newServer() *Server {
+func newServer(registry *Registry) *Server {
 	maxConcurrent := envInt("GOST_MAX_CONCURRENT_CHECKS", defaultMaxConcurrentCheck)
-	if isVercel() && strings.TrimSpace(os.Getenv("GOST_MAX_CONCURRENT_CHECKS")) == "" {
-		// Vercel Hobby: 2 GB / 1 vCPU. Два одновременных компилятора — безопасный потолок.
-		maxConcurrent = 2
-	}
 	if maxConcurrent < 1 {
 		maxConcurrent = 1
 	}
@@ -71,12 +69,10 @@ func newServer() *Server {
 		maxBody = maxCode + 4096
 	}
 	maxCheckTime := envDuration("GOST_MAX_CHECK_DURATION", defaultCheckDuration)
-	if isVercel() && strings.TrimSpace(os.Getenv("GOST_MAX_CHECK_DURATION")) == "" {
-		// Первая проверка компилирует стандартную библиотеку в холодный кеш.
-		maxCheckTime = 120 * time.Second
-	}
 
 	return &Server{
+		registry:   registry,
+		checker:    newChecker(registry),
 		sessions:   newSessionStore(),
 		checkSem:   make(chan struct{}, maxConcurrent),
 		sessChecks: newKeyedSemaphore(1),
@@ -138,7 +134,7 @@ func (s *Server) handleTopics(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"topics": Topics})
+	writeJSON(w, http.StatusOK, map[string]any{"topics": s.registry.Topics()})
 }
 
 func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
@@ -213,7 +209,7 @@ func (s *Server) handleBuildSession(w http.ResponseWriter, r *http.Request) {
 		size = 30
 	}
 
-	tasks, err := BuildSession(topic, size)
+	tasks, err := s.registry.BuildSession(topic, size)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
@@ -306,7 +302,7 @@ func (s *Server) handleCheck(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "не удалось прочитать запрос"})
 		return
 	}
-	if !validTopic(req.Topic) {
+	if !s.registry.ValidTopic(req.Topic) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "неизвестная тема"})
 		return
 	}
@@ -331,7 +327,7 @@ func (s *Server) handleCheck(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), s.maxCheckTime)
 	defer cancel()
 
-	result := CheckAnswerWithContext(ctx, req.Topic, req.Seed, req.Code)
+	result := s.checker.Check(ctx, req.Topic, req.Seed, req.Code)
 	writeJSON(w, http.StatusOK, result)
 }
 
@@ -357,7 +353,13 @@ func safeToken(s string) bool {
 func main() {
 	addr := flag.String("addr", "", "адрес сервера; по умолчанию PORT, затем GOST_ADDR")
 	open := flag.Bool("open", envBool("GOST_OPEN", !isVercel()), "открыть браузер после запуска")
+	tasksDir := flag.String("tasks", strings.TrimSpace(os.Getenv("GOST_TASKS_DIR")), "каталог с JSON-заданиями (по умолчанию встроенные)")
 	flag.Parse()
+
+	registry, err := loadRegistry(*tasksDir)
+	if err != nil {
+		log.Fatalf("не удалось загрузить задания: %v", err)
+	}
 
 	// Vercel Functions (Container Runtime) передают порт через PORT и ждут
 	// HTTP-сервер на этом порту. Docker/local по-прежнему используют GOST_ADDR.
@@ -377,7 +379,7 @@ func main() {
 		}
 	}
 
-	srv := newServer()
+	srv := newServer(registry)
 
 	ln, err := net.Listen("tcp", listenAddr)
 	if err != nil {
@@ -387,6 +389,7 @@ func main() {
 	url := "http://" + ln.Addr().String()
 	fmt.Println()
 	fmt.Println("  gost — тренажёр синтаксиса Go")
+	fmt.Printf("  заданий: %d, разделов: %d\n", registry.taskCount(), len(registry.Topics()))
 	fmt.Println("  " + url)
 	fmt.Println("  Ctrl+C — остановить")
 	fmt.Println()
@@ -428,6 +431,18 @@ func main() {
 		}
 		_ = ln.Close()
 	}
+}
+
+// loadRegistry читает задания из встроенного каталога или из GOST_TASKS_DIR.
+func loadRegistry(dir string) (*Registry, error) {
+	if strings.TrimSpace(dir) == "" {
+		sub, err := fs.Sub(tasksFS, "tasks")
+		if err != nil {
+			return nil, err
+		}
+		return LoadRegistry(sub)
+	}
+	return LoadRegistry(os.DirFS(dir))
 }
 
 func openBrowser(url string) {

@@ -1,0 +1,46 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `Cell` с полями `X, Y int` и функцию `CountUnique(cells []Cell) int`, которая считает уникальные клетки через `map[Cell]bool`. Структуры из сравнимых полей можно использовать как ключи мапы.",
+  "requirements": [
+    "`Cell` содержит поля `X` и `Y` типа `int`.",
+    "Сигнатура: `func CountUnique(cells []Cell) int`.",
+    "Используй `map[Cell]bool`."
+  ],
+  "testFile": "testdata/struct-comparable-key_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Cell",
+      "fields": {
+        "X": "int",
+        "Y": "int"
+      }
+    },
+    {
+      "kind": "func",
+      "name": "CountUnique",
+      "params": [
+        "[]Cell"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "mapType",
+      "type": "map[Cell]bool",
+      "message": "Используй `map[Cell]bool` как множество."
+    },
+    {
+      "kind": "node",
+      "function": "CountUnique",
+      "nodes": [
+        "range"
+      ],
+      "message": "Перебери клетки через `range`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

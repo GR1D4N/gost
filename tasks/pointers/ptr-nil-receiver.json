@@ -1,0 +1,42 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи тип `Counter` с полем `n int` и метод `Add(delta int) int` с указательным получателем. Если получатель `nil`, метод не паникует, а возвращает 0.",
+  "requirements": [
+    "`Counter` — структура с полем `n int`.",
+    "Метод `Add` имеет указательный получатель `*Counter`.",
+    "Для `nil`-получателя верни 0."
+  ],
+  "testFile": "testdata/ptr-nil-receiver_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Counter",
+      "fields": {
+        "n": "int"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "Counter",
+      "name": "Add",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "int"
+      ],
+      "pointer": true
+    },
+    {
+      "kind": "node",
+      "function": "Add",
+      "nodes": [
+        "if"
+      ],
+      "message": "Проверь получатель на `nil`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

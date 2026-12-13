@@ -1,0 +1,33 @@
+{
+  "difficulty": 3,
+  "prompt": "Объяви ошибку `ErrInvalid = errors.New(\"invalid input\")` и функцию `WrapError(err error) error`, которая оборачивает ошибку через `fmt.Errorf` с глаголом `%w` и добавляет контекст.",
+  "requirements": [
+    "`ErrInvalid` — переменная пакета типа `error`.",
+    "Сигнатура: `func WrapError(err error) error`.",
+    "Используй формат вида `fmt.Errorf(\"operation failed: %w\", err)`.",
+    "`errors.Is(WrapError(ErrInvalid), ErrInvalid)` должно быть `true`."
+  ],
+  "testFile": "testdata/err-wrap_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "WrapError",
+      "params": [
+        "error"
+      ],
+      "results": [
+        "error"
+      ]
+    },
+    {
+      "kind": "varExists",
+      "name": "ErrInvalid",
+      "type": "error",
+      "message": "Объяви переменную `ErrInvalid` типа `error`."
+    },
+    {
+      "kind": "formatW",
+      "message": "Используй глагол `%w` в `fmt.Errorf`, чтобы сохранить цепочку ошибок."
+    }
+  ]
+}

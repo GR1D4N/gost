@@ -1,0 +1,39 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `Collect(errs []error) error`: собери все не-nil ошибки через `errors.Join`. Если ошибок нет — верни `nil`.",
+  "requirements": [
+    "Сигнатура: `func Collect(errs []error) error`.",
+    "Используй `errors.Join`.",
+    "`nil`-элементы нужно пропускать."
+  ],
+  "testFile": "testdata/err-join-all_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Collect",
+      "params": [
+        "[]error"
+      ],
+      "results": [
+        "error"
+      ]
+    },
+    {
+      "kind": "call",
+      "package": "errors",
+      "function": "Join",
+      "message": "Используй `errors.Join`, чтобы объединить ошибки."
+    },
+    {
+      "kind": "node",
+      "function": "Collect",
+      "nodes": [
+        "range"
+      ],
+      "message": "Перебери ошибки через `range`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

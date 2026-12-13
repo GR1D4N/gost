@@ -1,0 +1,19 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `Increment(p *int)`, которая увеличивает значение по указателю на 1.",
+  "requirements": [
+    "Сигнатура: `func Increment(p *int)`.",
+    "Измени значение через разыменование: `*p = ...`."
+  ],
+  "testFile": "testdata/ptr-increment_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Increment",
+      "params": [
+        "*int"
+      ],
+      "results": []
+    }
+  ]
+}

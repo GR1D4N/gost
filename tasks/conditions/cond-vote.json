@@ -1,0 +1,30 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `CanVote(age int, citizen bool) bool`, которая возвращает `true`, только если человеку есть 18 лет и он является гражданином.",
+  "requirements": [
+    "Сигнатура: `func CanVote(age int, citizen bool) bool`.",
+    "Используй логический оператор `&&`."
+  ],
+  "testFile": "testdata/cond-vote_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "CanVote",
+      "params": [
+        "int",
+        "bool"
+      ],
+      "results": [
+        "bool"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "CanVote",
+      "nodes": [
+        "and"
+      ],
+      "message": "В функции `CanVote` используй `&&`."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `ToString(v any) (string, bool)`, которая через type assertion с проверкой (`s, ok := v.(string)`) возвращает строку и признак успеха.",
+  "requirements": [
+    "Сигнатура: `func ToString(v any) (string, bool)`.",
+    "Используй type assertion с двумя значениями.",
+    "Для не-строки верни `\"\", false`."
+  ],
+  "testFile": "testdata/iface-type-assert_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "ToString",
+      "params": [
+        "any"
+      ],
+      "results": [
+        "string",
+        "bool"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "ToString",
+      "nodes": [
+        "typeassert"
+      ],
+      "message": "Используй утверждение типа `v.(string)`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

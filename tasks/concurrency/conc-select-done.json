@@ -1,0 +1,34 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `SumUntilDone(nums <-chan int, done <-chan struct{}) int`, которая суммирует числа из `nums`, пока канал не закрыт или пока не закроется `done`. Используй `select`.",
+  "requirements": [
+    "Сигнатура: `func SumUntilDone(nums <-chan int, done <-chan struct{}) int`.",
+    "Используй `select` с двумя ветками.",
+    "При закрытии `nums` верни накопленную сумму."
+  ],
+  "testFile": "testdata/conc-select-done_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SumUntilDone",
+      "params": [
+        "<-chan int",
+        "<-chan struct{}"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SumUntilDone",
+      "nodes": [
+        "select"
+      ],
+      "message": "Используй `select` для чтения из двух каналов."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

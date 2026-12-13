@@ -1,0 +1,29 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши функцию `Describe(v any) string`, которая с помощью type switch возвращает `\"int\"` для целых чисел, `\"string\"` для строк и `\"other\"` для всего остального.",
+  "requirements": [
+    "Сигнатура: `func Describe(v any) string`.",
+    "Используй type switch: `switch v.(type)`."
+  ],
+  "testFile": "testdata/iface-describe_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Describe",
+      "params": [
+        "any"
+      ],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Describe",
+      "nodes": [
+        "typeswitch"
+      ],
+      "message": "В функции `Describe` нужен type switch."
+    }
+  ]
+}

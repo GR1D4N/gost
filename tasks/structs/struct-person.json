@@ -1,0 +1,28 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `Person` с полями `FirstName string` и `LastName string` и метод `FullName() string`, который возвращает имя и фамилию через пробел.",
+  "requirements": [
+    "Оба поля экспортируемые.",
+    "`FullName` не принимает аргументов и возвращает `string`."
+  ],
+  "testFile": "testdata/struct-person_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Person",
+      "fields": {
+        "FirstName": "string",
+        "LastName": "string"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "Person",
+      "name": "FullName",
+      "params": [],
+      "results": [
+        "string"
+      ]
+    }
+  ]
+}

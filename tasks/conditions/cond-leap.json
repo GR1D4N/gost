@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `IsLeapYear(year int) bool`, которая определяет, является ли год високосным. Год високосный, если делится на 4, но не на 100, либо делится на 400.",
+  "requirements": [
+    "Сигнатура: `func IsLeapYear(year int) bool`.",
+    "Используй `if` и оператор остатка от деления `%`."
+  ],
+  "testFile": "testdata/cond-leap_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "IsLeapYear",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "bool"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "IsLeapYear",
+      "nodes": [
+        "if"
+      ],
+      "message": "В функции `IsLeapYear` нужен `if`."
+    }
+  ]
+}

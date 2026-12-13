@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `SumDigits(n int) int`, которая возвращает сумму цифр неотрицательного числа `n` (например, для `123` — `6`).",
+  "requirements": [
+    "Сигнатура: `func SumDigits(n int) int`.",
+    "Используй цикл `for` и операторы `/` и `%`."
+  ],
+  "testFile": "testdata/loop-sum-digits_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SumDigits",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SumDigits",
+      "nodes": [
+        "for"
+      ],
+      "message": "В функции `SumDigits` нужен цикл `for`."
+    }
+  ]
+}

@@ -22,36 +22,21 @@ services:
       GOST_MAX_CONCURRENT_CHECKS: "${GOST_MAX_CONCURRENT_CHECKS:-8}"
       GOST_MAX_CODE_BYTES: "${GOST_MAX_CODE_BYTES:-262144}"
       GOST_MAX_BODY_BYTES: "${GOST_MAX_BODY_BYTES:-266240}"
-      GOST_MAX_OUTPUT_BYTES: "${GOST_MAX_OUTPUT_BYTES:-65536}"
-      GOST_MAX_CHECK_DURATION: "${GOST_MAX_CHECK_DURATION:-30s}"
-      GOST_COMMAND_TIMEOUT: "${GOST_COMMAND_TIMEOUT:-25s}"
-      GOST_TEST_TIMEOUT: "${GOST_TEST_TIMEOUT:-8s}"
-      GOST_RACE_TEST_TIMEOUT: "${GOST_RACE_TEST_TIMEOUT:-10s}"
-      GOST_MAX_GO_THREADS: "${GOST_MAX_GO_THREADS:-2}"
-      GOST_TMPDIR: /tmp/gost/checks
-      GOST_GOCACHE: /tmp/gost/gocache
-      GOST_GOMODCACHE: /tmp/gost/gomodcache
-      TMPDIR: /tmp
-      GOTMPDIR: /tmp
-      GOCACHE: /tmp/gost/gocache
-      GOMODCACHE: /tmp/gost/gomodcache
-      GOTOOLCHAIN: local
-      GOPROXY: off
-      GOSUMDB: off
-      GOWORK: off
-      GO111MODULE: on
-      GOENV: off
-    tmpfs:
-      - /tmp:exec,nosuid,nodev,size=128m,mode=1777
-      - /tmp/gost:exec,nosuid,nodev,size=512m,mode=1777
+      GOST_MAX_CHECK_DURATION: "${GOST_MAX_CHECK_DURATION:-40s}"
+      GOST_PLAYGROUND_URL: "${GOST_PLAYGROUND_URL:-https://play.golang.org}"
+      GOST_PLAYGROUND_TIMEOUT: "${GOST_PLAYGROUND_TIMEOUT:-25s}"
+      GOST_PLAYGROUND_ATTEMPTS: "${GOST_PLAYGROUND_ATTEMPTS:-2}"
+      GOST_RESULT_CACHE_SIZE: "${GOST_RESULT_CACHE_SIZE:-512}"
+      GOST_RESULT_CACHE_TTL: "${GOST_RESULT_CACHE_TTL:-10m}"
     read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
-    pids_limit: 256
-    mem_limit: 1g
-    memswap_limit: 1g
+    pids_limit: 128
+    mem_limit: 256m
     cpus: 1.0
     restart: unless-stopped
     stop_grace_period: 15s

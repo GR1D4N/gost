@@ -1,0 +1,43 @@
+{
+  "difficulty": 1,
+  "prompt": "Объяви `const answer = {{n}}`. Напиши `AsFloat() float64`, возвращающую `answer` как `float64`, и `AsInt() int`.",
+  "requirements": [
+    "Константа называется `answer` и равна {{n}}.",
+    "`AsFloat` возвращает `float64(answer)`.",
+    "`AsInt` возвращает `answer` как `int`."
+  ],
+  "testFile": "testdata/var-untyped-const_test.go",
+  "checks": [
+    {
+      "kind": "const",
+      "name": "answer",
+      "value": "{{n}}"
+    },
+    {
+      "kind": "func",
+      "name": "AsFloat",
+      "params": [],
+      "results": [
+        "float64"
+      ]
+    },
+    {
+      "kind": "func",
+      "name": "AsInt",
+      "params": [],
+      "results": [
+        "int"
+      ]
+    }
+  ],
+  "values": [
+    {
+      "n": {
+        "$int": [
+          1,
+          99
+        ]
+      }
+    }
+  ]
+}

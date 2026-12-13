@@ -1,0 +1,33 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `FirstTwo(s []int) []int`, возвращающую первые два элемента через полное выражение среза `s[:2:2]`. Благодаря ограничению ёмкости `append` к результату не перезапишет исходный срез.",
+  "requirements": [
+    "Сигнатура: `func FirstTwo(s []int) []int`.",
+    "Используй трёхиндексный срез `s[:2:2]`.",
+    "Для `[]int{1,2,3,4}` результат — `[]int{1,2}` ёмкостью 2."
+  ],
+  "testFile": "testdata/slice-full-expr_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "FirstTwo",
+      "params": [
+        "[]int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "FirstTwo",
+      "nodes": [
+        "slice"
+      ],
+      "message": "Используй выражение среза `s[:2:2]`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

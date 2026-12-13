@@ -1,0 +1,38 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши функцию `ReceiveWithTimeout(ch <-chan int, d time.Duration) (int, bool)`, которая ждёт значение из канала не дольше `d`. Если значение пришло — верни его и `true`, если сработал таймаут — `0, false`.",
+  "requirements": [
+    "Сигнатура: `func ReceiveWithTimeout(ch <-chan int, d time.Duration) (int, bool)`.",
+    "Используй `select` с двумя ветками.",
+    "В ветке таймаута используй `time.After(d)`."
+  ],
+  "testFile": "testdata/conc-timeout_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "ReceiveWithTimeout",
+      "params": [
+        "<-chan int",
+        "time.Duration"
+      ],
+      "results": [
+        "int",
+        "bool"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "ReceiveWithTimeout",
+      "nodes": [
+        "select"
+      ],
+      "message": "В функции `ReceiveWithTimeout` нужен `select`."
+    },
+    {
+      "kind": "call",
+      "package": "time",
+      "function": "After",
+      "message": "Используй `time.After` для таймаута."
+    }
+  ]
+}

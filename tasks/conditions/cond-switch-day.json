@@ -1,0 +1,30 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `DayType(day string) string`, которая по короткому названию дня возвращает `\"weekday\"`, `\"weekend\"` или `\"unknown\"`. Используй `switch`.",
+  "requirements": [
+    "Сигнатура: `func DayType(day string) string`.",
+    "`sat` и `sun` — выходные, `mon`…`fri` — будни.",
+    "Для остальных значений верни `\"unknown\"` (ветка `default`)."
+  ],
+  "testFile": "testdata/cond-switch-day_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "DayType",
+      "params": [
+        "string"
+      ],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "DayType",
+      "nodes": [
+        "switch"
+      ],
+      "message": "В функции `DayType` нужен `switch`."
+    }
+  ]
+}

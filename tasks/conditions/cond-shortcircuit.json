@@ -1,0 +1,50 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `IsPositiveRatio(a, b int) bool`, которая возвращает true, только если `b != 0` и `a/b > 0`. Порядок проверок должен исключать деление на ноль. Например, `IsPositiveRatio({{a}}, {{b}})`.",
+  "requirements": [
+    "Сигнатура: `func IsPositiveRatio(a, b int) bool`.",
+    "Используй `&&`, чтобы не делить на ноль.",
+    "Для b == 0 функция возвращает false, а не паникует."
+  ],
+  "testFile": "testdata/cond-shortcircuit_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "IsPositiveRatio",
+      "params": [
+        "int",
+        "int"
+      ],
+      "results": [
+        "bool"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "IsPositiveRatio",
+      "nodes": [
+        "and"
+      ],
+      "message": "В функции `IsPositiveRatio` используй `&&`."
+    }
+  ],
+  "values": [
+    {
+      "a": {
+        "$int": [
+          -9,
+          9
+        ]
+      },
+      "b": {
+        "$pick": [
+          -2,
+          -1,
+          0,
+          1,
+          2
+        ]
+      }
+    }
+  ]
+}

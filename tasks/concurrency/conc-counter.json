@@ -1,0 +1,52 @@
+{
+  "difficulty": 3,
+  "prompt": "Определи потокобезопасный счётчик: структуру `SafeCounter` с полями `mu sync.Mutex` и `value int`, метод `Inc()` с указательным получателем и метод `Value() int`.",
+  "requirements": [
+    "Поле `mu` имеет тип `sync.Mutex`, поле `value` — `int`.",
+    "`Inc` должен блокировать мьютекс через `mu.Lock()` / `defer mu.Unlock()`.",
+    "`Inc` и `Value` используют указательный получатель `*SafeCounter`."
+  ],
+  "testFile": "testdata/conc-counter_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "SafeCounter",
+      "fields": {
+        "mu": "sync.Mutex",
+        "value": "int"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "SafeCounter",
+      "name": "Inc",
+      "params": [],
+      "results": [],
+      "pointer": true
+    },
+    {
+      "kind": "method",
+      "receiver": "SafeCounter",
+      "name": "Value",
+      "params": [],
+      "results": [
+        "int"
+      ],
+      "pointer": true
+    },
+    {
+      "kind": "methodCall",
+      "function": "Inc",
+      "receiver": "mu",
+      "method": "Lock",
+      "message": "В методе `Inc` нужна блокировка: `mu.Lock()`."
+    },
+    {
+      "kind": "methodCall",
+      "function": "Inc",
+      "receiver": "mu",
+      "method": "Unlock",
+      "message": "В методе `Inc` нужна разблокировка: `defer mu.Unlock()`."
+    }
+  ]
+}

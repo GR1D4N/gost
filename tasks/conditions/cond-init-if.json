@@ -1,0 +1,33 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `DoubleIfSmall(n int) int`: вычисли `v := n * 2` прямо в инициализаторе `if`. Если `v < 10`, верни `v`, иначе `n`.",
+  "requirements": [
+    "Сигнатура: `func DoubleIfSmall(n int) int`.",
+    "Переменная `v` должна объявляться в `if`-инициализаторе.",
+    "Для 3 → 6, для 7 → 7."
+  ],
+  "testFile": "testdata/cond-init-if_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "DoubleIfSmall",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "DoubleIfSmall",
+      "nodes": [
+        "if"
+      ],
+      "message": "В функции `DoubleIfSmall` нужен `if` с инициализатором."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

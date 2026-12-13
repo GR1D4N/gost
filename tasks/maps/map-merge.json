@@ -1,0 +1,36 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши функцию `Merge(a, b map[string]int) map[string]int`, которая объединяет две мапы в новую. При совпадении ключей значение из `b` перезаписывает значение из `a`.",
+  "requirements": [
+    "Сигнатура: `func Merge(a, b map[string]int) map[string]int`.",
+    "Не изменяй исходные мапы.",
+    "Используй `for ... range` по обеим мапам."
+  ],
+  "testFile": "testdata/map-merge_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Merge",
+      "params": [
+        "map[string]int",
+        "map[string]int"
+      ],
+      "results": [
+        "map[string]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Merge",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `Merge` нужен `for ... range`."
+    },
+    {
+      "kind": "builtin",
+      "function": "make",
+      "message": "Создай новую мапу через `make`."
+    }
+  ]
+}

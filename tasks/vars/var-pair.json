@@ -1,0 +1,41 @@
+{
+  "difficulty": 1,
+  "prompt": "На уровне пакета объяви две переменные: `personName` типа `string` со значением `{{name}}` и `personAge` типа `int` со значением `{{age}}`.",
+  "requirements": [
+    "`personName` — строка с указанным значением.",
+    "`personAge` — целое число с указанным значением."
+  ],
+  "checks": [
+    {
+      "kind": "var",
+      "name": "personName",
+      "type": "string",
+      "value": "{{name}}"
+    },
+    {
+      "kind": "var",
+      "name": "personAge",
+      "type": "int",
+      "value": "{{age}}"
+    }
+  ],
+  "values": [
+    {
+      "name": {
+        "$string": [
+          "Ada",
+          "Grace",
+          "Linus",
+          "Margaret",
+          "Dennis"
+        ]
+      },
+      "age": {
+        "$int": [
+          18,
+          80
+        ]
+      }
+    }
+  ]
+}

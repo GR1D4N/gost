@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `SetPtr(pp **int, v int)`: выдели новую переменную через `new`, запиши в неё `v` и сохрани указатель по `pp`.",
+  "requirements": [
+    "Сигнатура: `func SetPtr(pp **int, v int)`.",
+    "Используй `new(int)` для выделения памяти.",
+    "После вызова `*pp` указывает на значение `v`."
+  ],
+  "testFile": "testdata/ptr-pointer-to-pointer_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SetPtr",
+      "params": [
+        "**int",
+        "int"
+      ],
+      "results": []
+    },
+    {
+      "kind": "builtin",
+      "function": "new",
+      "message": "Выдели память через `new(int)`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

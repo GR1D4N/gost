@@ -1,0 +1,6 @@
+{
+  "title": "Ошибки",
+  "tag": "err",
+  "description": "error, sentinel-ошибки, обёртывание и свои типы.",
+  "order": 100
+}

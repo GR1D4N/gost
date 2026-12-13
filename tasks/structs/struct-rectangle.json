@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `Rectangle` с полями `Width` и `Height` типа `float64` и метод `Area() float64`, возвращающий площадь.",
+  "requirements": [
+    "Структура называется `Rectangle`.",
+    "Поля `Width` и `Height` имеют тип `float64`.",
+    "Метод `Area` принимает только получатель и возвращает `float64`."
+  ],
+  "testFile": "testdata/struct-rectangle_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Rectangle",
+      "fields": {
+        "Width": "float64",
+        "Height": "float64"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "Rectangle",
+      "name": "Area",
+      "params": [],
+      "results": [
+        "float64"
+      ]
+    }
+  ]
+}

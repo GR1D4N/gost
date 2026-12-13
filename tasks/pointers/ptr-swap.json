@@ -1,0 +1,20 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `Swap(a, b *int)`, которая меняет значения двух переменных местами через указатели.",
+  "requirements": [
+    "Сигнатура: `func Swap(a, b *int)`.",
+    "Используй разыменование `*a` и `*b`."
+  ],
+  "testFile": "testdata/ptr-swap_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Swap",
+      "params": [
+        "*int",
+        "*int"
+      ],
+      "results": []
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `Node` с полями `Value int` и `Next *Node`. Напиши `ListLen(head *Node) int`, которая считает длину связного списка, идя по указателям до `nil`.",
+  "requirements": [
+    "`Node` содержит `Value int` и `Next *Node`.",
+    "Сигнатура: `func ListLen(head *Node) int`.",
+    "Пустой список (`nil`) имеет длину 0."
+  ],
+  "testFile": "testdata/ptr-linked-list_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Node",
+      "fields": {
+        "Value": "int",
+        "Next": "*Node"
+      }
+    },
+    {
+      "kind": "func",
+      "name": "ListLen",
+      "params": [
+        "*Node"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "ListLen",
+      "nodes": [
+        "for"
+      ],
+      "message": "Иди по списку в цикле до `nil`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

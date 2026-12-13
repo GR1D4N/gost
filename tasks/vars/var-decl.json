@@ -1,0 +1,99 @@
+{
+  "difficulty": 1,
+  "prompt": "На уровне пакета объяви переменную `{{name}}` типа `{{kind}}` со значением `{{value}}`.",
+  "requirements": [
+    "Переменная называется `{{name}}`.",
+    "Тип переменной — `{{kind}}`.",
+    "Значение — `{{value}}`."
+  ],
+  "checks": [
+    {
+      "kind": "var",
+      "name": "{{name}}",
+      "type": "{{kind}}",
+      "value": "{{value}}"
+    }
+  ],
+  "values": [
+    {
+      "name": {
+        "$pick": [
+          "count",
+          "total",
+          "score",
+          "limit",
+          "retries"
+        ]
+      },
+      "kind": "int",
+      "value": {
+        "$int": [
+          1,
+          999
+        ]
+      }
+    },
+    {
+      "name": {
+        "$pick": [
+          "ratio",
+          "rate",
+          "weight",
+          "temp"
+        ]
+      },
+      "kind": "float64",
+      "value": {
+        "$float": [
+          0.5,
+          9.5
+        ]
+      }
+    },
+    {
+      "name": {
+        "$pick": [
+          "Gopher",
+          "greeting",
+          "owner",
+          "mascot"
+        ]
+      },
+      "kind": "string",
+      "value": {
+        "$string": [
+          "Gopher",
+          "Ada",
+          "Grace",
+          "Linus"
+        ]
+      }
+    },
+    {
+      "name": {
+        "$pick": [
+          "isReady",
+          "enabled",
+          "debug"
+        ]
+      },
+      "kind": "bool",
+      "value": {
+        "$bool": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "name": "attempts",
+      "kind": "uint",
+      "value": {
+        "$int": [
+          1,
+          10
+        ]
+      }
+    }
+  ]
+}

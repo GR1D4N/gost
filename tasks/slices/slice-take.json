@@ -1,0 +1,30 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `Take(nums []int, n int) []int`, которая возвращает первые `n` элементов среза. Если `n` больше длины — весь срез; если `n ≤ 0` — пустой срез.",
+  "requirements": [
+    "Сигнатура: `func Take(nums []int, n int) []int`.",
+    "Используй срез `nums[:n]` и проверки границ."
+  ],
+  "testFile": "testdata/slice-take_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Take",
+      "params": [
+        "[]int",
+        "int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Take",
+      "nodes": [
+        "slice"
+      ],
+      "message": "В функции `Take` используй срез `nums[:n]`."
+    }
+  ]
+}

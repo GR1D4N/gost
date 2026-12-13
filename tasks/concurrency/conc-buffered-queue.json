@@ -1,0 +1,61 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `Queue` с полем `ch chan int`, конструктор `NewQueue(size int) *Queue` с буферизованным каналом, методы `Push(v int)` и `Pop() (int, bool)` без блокировки. Для пустой очереди `Pop` возвращает `false`.",
+  "requirements": [
+    "Поле `ch` имеет тип `chan int`.",
+    "`NewQueue` создаёт канал через `make(chan int, size)`.",
+    "`Pop` использует `select` с веткой `default`."
+  ],
+  "testFile": "testdata/conc-buffered-queue_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Queue",
+      "fields": {
+        "ch": "chan int"
+      }
+    },
+    {
+      "kind": "func",
+      "name": "NewQueue",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "*Queue"
+      ]
+    },
+    {
+      "kind": "method",
+      "receiver": "Queue",
+      "name": "Push",
+      "params": [
+        "int"
+      ],
+      "results": [],
+      "pointer": true
+    },
+    {
+      "kind": "method",
+      "receiver": "Queue",
+      "name": "Pop",
+      "params": [],
+      "results": [
+        "int",
+        "bool"
+      ],
+      "pointer": true
+    },
+    {
+      "kind": "node",
+      "function": "Pop",
+      "nodes": [
+        "select"
+      ],
+      "message": "Используй `select` с `default` для неблокирующего чтения."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

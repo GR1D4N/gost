@@ -1,0 +1,40 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `Countdown(n int) []int`, возвращающий `n, n-1, ..., 1`. Используй `for i := range n` (range по целому числу).",
+  "requirements": [
+    "Сигнатура: `func Countdown(n int) []int`.",
+    "Используй `for i := range n`.",
+    "Для 4 результат — `[4 3 2 1]`."
+  ],
+  "testFile": "testdata/loop-range-int_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Countdown",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Countdown",
+      "nodes": [
+        "range"
+      ],
+      "message": "Используй range по целому числу."
+    }
+  ],
+  "values": [
+    {
+      "n": {
+        "$int": [
+          3,
+          9
+        ]
+      }
+    }
+  ]
+}

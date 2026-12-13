@@ -1,0 +1,40 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `FirstAtLeast(nums []int, x int) int`, возвращающую индекс первого элемента отсортированного среза, который больше или равен `x`. Используй `sort.Search` с функцией-предикатом.",
+  "requirements": [
+    "Сигнатура: `func FirstAtLeast(nums []int, x int) int`.",
+    "Используй `sort.Search`.",
+    "Если все элементы меньше `x`, верни `len(nums)`."
+  ],
+  "testFile": "testdata/slice-sort-search_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "FirstAtLeast",
+      "params": [
+        "[]int",
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "call",
+      "package": "sort",
+      "function": "Search",
+      "message": "Используй бинарный поиск `sort.Search`."
+    },
+    {
+      "kind": "node",
+      "function": "FirstAtLeast",
+      "nodes": [
+        "funclit"
+      ],
+      "message": "Передай предикат как литерал функции."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

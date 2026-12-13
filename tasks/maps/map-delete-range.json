@@ -1,0 +1,36 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `RemoveEven(m map[int]int)`: удали из мапы все ключи с чётным значением. Удалять можно прямо во время обхода через `range` — это разрешено в Go.",
+  "requirements": [
+    "Сигнатура: `func RemoveEven(m map[int]int)`.",
+    "Обходи мапу через `range`.",
+    "Для удаления используй встроенную функцию `delete`."
+  ],
+  "testFile": "testdata/map-delete-range_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "RemoveEven",
+      "params": [
+        "map[int]int"
+      ],
+      "results": []
+    },
+    {
+      "kind": "node",
+      "function": "RemoveEven",
+      "nodes": [
+        "range"
+      ],
+      "message": "Обходи мапу через `range`."
+    },
+    {
+      "kind": "builtin",
+      "function": "delete",
+      "message": "Используй встроенную функцию `delete`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

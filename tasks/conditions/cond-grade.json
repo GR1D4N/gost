@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `Grade(score int) string`, которая возвращает оценку: `\"A\"` при score ≥ 90, `\"B\"` при score ≥ 75, `\"C\"` при score ≥ 60, иначе `\"F\"`.",
+  "requirements": [
+    "Сигнатура: `func Grade(score int) string`.",
+    "Используй цепочку `if` / `else if` / `else`."
+  ],
+  "testFile": "testdata/cond-grade_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Grade",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Grade",
+      "nodes": [
+        "if"
+      ],
+      "message": "В функции `Grade` нужен `if`."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `CommonKeys(a, b map[string]int) []string`: верни отсортированный срез ключей, которые есть в обеих мапах.",
+  "requirements": [
+    "Сигнатура: `func CommonKeys(a, b map[string]int) []string`.",
+    "Проверяй наличие ключа через `v, ok := b[k]`.",
+    "Результат отсортирован через `sort.Strings`."
+  ],
+  "testFile": "testdata/map-intersect_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "CommonKeys",
+      "params": [
+        "map[string]int",
+        "map[string]int"
+      ],
+      "results": [
+        "[]string"
+      ]
+    },
+    {
+      "kind": "commaOK",
+      "message": "Используй проверку `v, ok := m[k]`."
+    },
+    {
+      "kind": "call",
+      "package": "sort",
+      "function": "Strings",
+      "message": "Отсортируй ключи через `sort.Strings`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

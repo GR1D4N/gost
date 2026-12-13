@@ -1,0 +1,38 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `Concat(parts ...[]int) []int`, которая склеивает произвольное число срезов в один. Используй `append(out, part...)`.",
+  "requirements": [
+    "Сигнатура: `func Concat(parts ...[]int) []int`.",
+    "Параметр вариативный: `parts ...[]int`.",
+    "Добавляй каждый срез через `append` с `...`."
+  ],
+  "testFile": "testdata/slice-concat-variadic_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Concat",
+      "params": [
+        "...[]int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "builtin",
+      "function": "append",
+      "message": "Используй `append(out, part...)`."
+    },
+    {
+      "kind": "node",
+      "function": "Concat",
+      "nodes": [
+        "range"
+      ],
+      "message": "Перебери срезы через `range`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

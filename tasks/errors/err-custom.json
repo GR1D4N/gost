@@ -1,0 +1,39 @@
+{
+  "difficulty": 3,
+  "prompt": "Определи тип ошибки `ValidationError` с полем `Field string` и методом `Error() string`. Напиши функцию `Validate(age int) error`, которая возвращает `*ValidationError` с `Field: \"age\"`, если возраст отрицательный.",
+  "requirements": [
+    "`ValidationError` должен реализовывать интерфейс `error`.",
+    "Сигнатура: `func Validate(age int) error`.",
+    "Для неотрицательного возраста верни `nil`.",
+    "Возвращай именно указатель `*ValidationError`."
+  ],
+  "testFile": "testdata/err-custom_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "ValidationError",
+      "fields": {
+        "Field": "string"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "ValidationError",
+      "name": "Error",
+      "params": [],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "func",
+      "name": "Validate",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "error"
+      ]
+    }
+  ]
+}

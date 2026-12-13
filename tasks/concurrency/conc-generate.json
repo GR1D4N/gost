@@ -1,0 +1,39 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши функцию `Generate(n int) <-chan int`, которая возвращает канал только для чтения и асинхронно отправляет в него числа от `0` до `n-1`, после чего закрывает канал.",
+  "requirements": [
+    "Сигнатура: `func Generate(n int) <-chan int`.",
+    "Запусти горутину через `go`.",
+    "Закрой канал через `close`, чтобы `range` завершился.",
+    "Отправляй значения через `ch <- v`."
+  ],
+  "testFile": "testdata/conc-generate_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Generate",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "<-chan int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Generate",
+      "nodes": [
+        "go"
+      ],
+      "message": "В функции `Generate` нужен запуск горутины через `go`."
+    },
+    {
+      "kind": "node",
+      "function": "Generate",
+      "nodes": [
+        "chan"
+      ],
+      "message": "В функции `Generate` нужен канал."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `IncNested(m map[string]map[string]int, outer, inner string)`, которая увеличивает счётчик `m[outer][inner]` на 1, создавая вложенную мапу при необходимости.",
+  "requirements": [
+    "Сигнатура: `func IncNested(m map[string]map[string]int, outer, inner string)`.",
+    "Если `m[outer] == nil`, создай вложенную мапу через `make`.",
+    "После вызова счётчик увеличивается на 1."
+  ],
+  "testFile": "testdata/map-nested-inc_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "IncNested",
+      "params": [
+        "map[string]map[string]int",
+        "string",
+        "string"
+      ],
+      "results": []
+    },
+    {
+      "kind": "mapType",
+      "type": "map[string]map[string]int",
+      "message": "Нужна вложенная мапа `map[string]map[string]int`."
+    },
+    {
+      "kind": "builtin",
+      "function": "make",
+      "message": "Создавай вложенную мапу через `make`."
+    },
+    {
+      "kind": "node",
+      "function": "IncNested",
+      "nodes": [
+        "if"
+      ],
+      "message": "Проверь, что вложенная мапа существует."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

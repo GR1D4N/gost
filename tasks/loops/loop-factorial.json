@@ -1,0 +1,30 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `Factorial(n int) int`, которая возвращает факториал числа `n`, используя цикл `for`.",
+  "requirements": [
+    "Сигнатура: `func Factorial(n int) int`.",
+    "Помни, что `0! = 1`.",
+    "Не используй рекурсию."
+  ],
+  "testFile": "testdata/loop-factorial_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Factorial",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Factorial",
+      "nodes": [
+        "for"
+      ],
+      "message": "В функции `Factorial` нужен цикл `for`."
+    }
+  ]
+}

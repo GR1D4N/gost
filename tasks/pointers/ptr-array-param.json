@@ -1,0 +1,31 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `DoubleAll(nums *[4]int)`, которая удваивает каждый элемент массива. Массив передаётся по указателю, поэтому изменения видны вызывающему коду.",
+  "requirements": [
+    "Сигнатура: `func DoubleAll(nums *[4]int)`.",
+    "Меняй элементы прямо через указатель.",
+    "Используй цикл `range`."
+  ],
+  "testFile": "testdata/ptr-array-param_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "DoubleAll",
+      "params": [
+        "*[4]int"
+      ],
+      "results": []
+    },
+    {
+      "kind": "node",
+      "function": "DoubleAll",
+      "nodes": [
+        "range"
+      ],
+      "message": "Перебери элементы через `range`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

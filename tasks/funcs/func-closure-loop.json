@@ -1,0 +1,48 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `MakeAdders(n int) []func(int) int`: для каждого i от 0 до n-1 верни замыкание, прибавляющее i. Используй замыкания в цикле. Например, при n = {{n}}.",
+  "requirements": [
+    "Сигнатура: `func MakeAdders(n int) []func(int) int`.",
+    "Внутри цикла создавай `func(x int) int`.",
+    "При n=5: adders[0](10) = 10, adders[4](10) = 14."
+  ],
+  "testFile": "testdata/func-closure-loop_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "MakeAdders",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "[]func(int) int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "MakeAdders",
+      "nodes": [
+        "range"
+      ],
+      "message": "Используй цикл `range`."
+    },
+    {
+      "kind": "node",
+      "function": "MakeAdders",
+      "nodes": [
+        "funclit"
+      ],
+      "message": "Создавай замыкания через литерал функции."
+    }
+  ],
+  "values": [
+    {
+      "n": {
+        "$int": [
+          3,
+          8
+        ]
+      }
+    }
+  ]
+}

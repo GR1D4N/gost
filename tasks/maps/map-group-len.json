@@ -1,0 +1,35 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `GroupByLen(words []string) map[int][]string`, которая группирует слова по длине. Внутри каждой группы сохраняй исходный порядок.",
+  "requirements": [
+    "Сигнатура: `func GroupByLen(words []string) map[int][]string`.",
+    "Значение мапы — срез строк, пополняй его через `append`.",
+    "Ключ — длина слова."
+  ],
+  "testFile": "testdata/map-group-len_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "GroupByLen",
+      "params": [
+        "[]string"
+      ],
+      "results": [
+        "map[int][]string"
+      ]
+    },
+    {
+      "kind": "mapType",
+      "type": "map[int][]string",
+      "message": "Нужна мапа вида `map[int][]string`."
+    },
+    {
+      "kind": "builtin",
+      "function": "append",
+      "message": "Пополняй срез в мапе через `append`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

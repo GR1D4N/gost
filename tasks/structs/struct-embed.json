@@ -1,0 +1,32 @@
+{
+  "difficulty": 3,
+  "prompt": "Определи структуру `User` с полями `Name string` и `Age int`, а затем структуру `Employee`, которая встраивает `User` и добавляет поле `Salary int`.",
+  "requirements": [
+    "`User` содержит `Name string` и `Age int`.",
+    "`Employee` содержит встроенное поле `User` (без имени поля).",
+    "`Employee` содержит поле `Salary int`."
+  ],
+  "testFile": "testdata/struct-embed_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "User",
+      "fields": {
+        "Name": "string",
+        "Age": "int"
+      }
+    },
+    {
+      "kind": "struct",
+      "name": "Employee",
+      "fields": {
+        "Salary": "int"
+      }
+    },
+    {
+      "kind": "embedded",
+      "name": "Employee",
+      "embedded": "User"
+    }
+  ]
+}

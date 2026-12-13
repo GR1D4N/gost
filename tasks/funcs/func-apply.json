@@ -1,0 +1,31 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши функцию `Apply(nums []int, f func(int) int) []int`, которая применяет функцию `f` к каждому элементу и возвращает новый срез результатов.",
+  "requirements": [
+    "Сигнатура: `func Apply(nums []int, f func(int) int) []int`.",
+    "Не изменяй исходный срез.",
+    "Вызывай переданную функцию как `f(x)`."
+  ],
+  "testFile": "testdata/func-apply_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Apply",
+      "params": [
+        "[]int",
+        "func(int) int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Apply",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `Apply` нужен `for ... range`."
+    }
+  ]
+}

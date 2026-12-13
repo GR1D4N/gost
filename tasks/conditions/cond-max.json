@@ -1,0 +1,30 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `Max(a, b int) int`, которая возвращает большее из двух чисел, используя `if` / `else`.",
+  "requirements": [
+    "Сигнатура: `func Max(a, b int) int`.",
+    "Не используй встроенную функцию `max` — нужна практика условий."
+  ],
+  "testFile": "testdata/cond-max_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Max",
+      "params": [
+        "int",
+        "int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Max",
+      "nodes": [
+        "if"
+      ],
+      "message": "В функции `Max` нужен `if`."
+    }
+  ]
+}

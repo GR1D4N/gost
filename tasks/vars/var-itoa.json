@@ -1,0 +1,37 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `IntToString(n int) string`, которая превращает число в строку с помощью `strconv.Itoa`. Например, `IntToString({{n}})` должно вернуть `\"{{n}}\"`.",
+  "requirements": [
+    "Сигнатура: `func IntToString(n int) string`.",
+    "Используй вызов `strconv.Itoa`, а не `fmt.Sprintf`."
+  ],
+  "testFile": "testdata/var-itoa_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "IntToString",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "call",
+      "package": "strconv",
+      "function": "Itoa",
+      "message": "Используй `strconv.Itoa` для преобразования числа в строку."
+    }
+  ],
+  "values": [
+    {
+      "n": {
+        "$int": [
+          1,
+          999
+        ]
+      }
+    }
+  ]
+}

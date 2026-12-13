@@ -1,0 +1,31 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `User` с полями `Name string` и `Age int` и функцию-конструктор `NewUser(name string, age int) User`, которая возвращает заполненную структуру.",
+  "requirements": [
+    "`User` содержит поля `Name string` и `Age int`.",
+    "Сигнатура: `func NewUser(name string, age int) User`.",
+    "Не возвращай указатель — именно значение `User`."
+  ],
+  "testFile": "testdata/struct-constructor_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "User",
+      "fields": {
+        "Name": "string",
+        "Age": "int"
+      }
+    },
+    {
+      "kind": "func",
+      "name": "NewUser",
+      "params": [
+        "string",
+        "int"
+      ],
+      "results": [
+        "User"
+      ]
+    }
+  ]
+}

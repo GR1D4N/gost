@@ -1,0 +1,40 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `SquareAll(nums []int) []int`, которая параллельно возводит числа в квадрат. Заведи `var wg sync.WaitGroup`, запускай горутины через `go` и дождись их через `wg.Wait()`. Порядок результата должен совпадать с порядком входа.",
+  "requirements": [
+    "Сигнатура: `func SquareAll(nums []int) []int`.",
+    "Используй `sync.WaitGroup` с именем `wg`.",
+    "Каждый элемент можно писать по своему индексу без мьютекса."
+  ],
+  "testFile": "testdata/conc-worker-pool_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SquareAll",
+      "params": [
+        "[]int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SquareAll",
+      "nodes": [
+        "go"
+      ],
+      "message": "Запусти горутины через `go`."
+    },
+    {
+      "kind": "methodCall",
+      "function": "SquareAll",
+      "receiver": "wg",
+      "method": "Wait",
+      "message": "Дождись горутин через `wg.Wait()`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

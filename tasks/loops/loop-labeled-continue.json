@@ -1,0 +1,41 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `SumRowsWithoutZeros(matrix [][]int) int`: суммируй все строки, но если в строке встречается 0 — пропусти строку целиком. Используй метку и `continue` с ней.",
+  "requirements": [
+    "Сигнатура: `func SumRowsWithoutZeros(matrix [][]int) int`.",
+    "Используй `continue` с меткой внешнего цикла.",
+    "Для `[[1,2],[3,0,5],[4]]` результат — 7."
+  ],
+  "testFile": "testdata/loop-labeled-continue_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SumRowsWithoutZeros",
+      "params": [
+        "[][]int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SumRowsWithoutZeros",
+      "nodes": [
+        "range"
+      ],
+      "message": "Перебирай строки через `range`."
+    },
+    {
+      "kind": "node",
+      "function": "SumRowsWithoutZeros",
+      "nodes": [
+        "label"
+      ],
+      "message": "Используй `continue` с меткой."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

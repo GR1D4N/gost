@@ -1,0 +1,51 @@
+{
+  "difficulty": 1,
+  "prompt": "Объяви на уровне пакета переменные без инициализаторов: `zeroInt int`, `zeroString string`, `zeroBool bool`, `zeroSlice []int`, `zeroMap map[string]int`, `zeroPtr *int`.",
+  "requirements": [
+    "Все переменные объявлены на уровне пакета и без явных значений.",
+    "Типы должны совпадать с перечисленными.",
+    "Тест проверит нулевые значения: 0, \"\", false, nil, nil, nil."
+  ],
+  "testFile": "testdata/var-zero-values_test.go",
+  "checks": [
+    {
+      "kind": "varExists",
+      "name": "zeroInt",
+      "type": "int",
+      "message": "Объяви `var zeroInt int`."
+    },
+    {
+      "kind": "varExists",
+      "name": "zeroString",
+      "type": "string",
+      "message": "Объяви `var zeroString string`."
+    },
+    {
+      "kind": "varExists",
+      "name": "zeroBool",
+      "type": "bool",
+      "message": "Объяви `var zeroBool bool`."
+    },
+    {
+      "kind": "varExists",
+      "name": "zeroSlice",
+      "type": "[]int",
+      "message": "Объяви `var zeroSlice []int`."
+    },
+    {
+      "kind": "varExists",
+      "name": "zeroMap",
+      "type": "map[string]int",
+      "message": "Объяви `var zeroMap map[string]int`."
+    },
+    {
+      "kind": "varExists",
+      "name": "zeroPtr",
+      "type": "*int",
+      "message": "Объяви `var zeroPtr *int`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

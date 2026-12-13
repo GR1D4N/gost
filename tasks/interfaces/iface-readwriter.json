@@ -1,0 +1,33 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи интерфейсы `Reader` с методом `Read() string`, `Writer` с методом `Write(s string)` и `ReadWriter`, который встраивает оба интерфейса.",
+  "requirements": [
+    "`Reader` содержит `Read() string`.",
+    "`Writer` содержит `Write(s string)`.",
+    "`ReadWriter` встраивает `Reader` и `Writer`."
+  ],
+  "testFile": "testdata/iface-readwriter_test.go",
+  "checks": [
+    {
+      "kind": "interface",
+      "name": "Reader",
+      "methods": {
+        "Read": "Read() string"
+      }
+    },
+    {
+      "kind": "interface",
+      "name": "Writer",
+      "methods": {
+        "Write": "Write(string)"
+      }
+    },
+    {
+      "kind": "typeExists",
+      "name": "ReadWriter"
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "difficulty": 1,
+  "skipCompile": true,
+  "prompt": "Внутри функции `main` создай переменную `{{name}}` через короткое объявление `:=` со значением `{{value}}`.",
+  "requirements": [
+    "Используй именно `{{name}} := ...`.",
+    "Значение — `{{value}}`.",
+    "Код должен находиться внутри функции `main`."
+  ],
+  "checks": [
+    {
+      "kind": "shortVar",
+      "name": "{{name}}",
+      "value": "{{value}}"
+    }
+  ],
+  "values": [
+    {
+      "name": {
+        "$pick": [
+          "count",
+          "total",
+          "score",
+          "attempts",
+          "level",
+          "offset"
+        ]
+      },
+      "value": {
+        "$int": [
+          1,
+          200
+        ]
+      }
+    }
+  ]
+}

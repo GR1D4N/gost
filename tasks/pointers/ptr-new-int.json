@@ -1,0 +1,21 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `NewInt(v int) *int`, которая возвращает указатель на новую переменную со значением `v`.",
+  "requirements": [
+    "Сигнатура: `func NewInt(v int) *int`.",
+    "Верни адрес локальной переменной через `&`."
+  ],
+  "testFile": "testdata/ptr-new-int_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "NewInt",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "*int"
+      ]
+    }
+  ]
+}

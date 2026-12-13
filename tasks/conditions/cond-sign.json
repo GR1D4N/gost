@@ -1,0 +1,30 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `Sign(n int) string`, которая возвращает `\"positive\"`, `\"negative\"` или `\"zero\"` в зависимости от знака числа.",
+  "requirements": [
+    "Сигнатура: `func Sign(n int) string`.",
+    "Используй конструкцию `if` / `else if` / `else` (или ранние `return`).",
+    "Для нуля верни именно `\"zero\"`."
+  ],
+  "testFile": "testdata/cond-sign_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Sign",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Sign",
+      "nodes": [
+        "if"
+      ],
+      "message": "В функции `Sign` нужен `if`."
+    }
+  ]
+}

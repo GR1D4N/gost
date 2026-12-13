@@ -1,0 +1,28 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши функцию `MakeCounter() func() int`, которая возвращает функцию-счётчик. Каждый вызов счётчика увеличивает значение на 1 и возвращает его, начиная с 1. У каждого счётчика своё состояние.",
+  "requirements": [
+    "Сигнатура: `func MakeCounter() func() int`.",
+    "Используй замыкание: литерал функции внутри `MakeCounter`.",
+    "Состояние храни в локальной переменной, захваченной замыканием."
+  ],
+  "testFile": "testdata/func-counter_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "MakeCounter",
+      "params": [],
+      "results": [
+        "func() int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "MakeCounter",
+      "nodes": [
+        "funclit"
+      ],
+      "message": "Внутри `MakeCounter` нужен литерал функции (замыкание)."
+    }
+  ]
+}

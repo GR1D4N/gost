@@ -1,0 +1,36 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши функцию `FizzBuzz(n int) []string`, которая возвращает срез строк от `1` до `n`: кратные 3 — `\"Fizz\"`, кратные 5 — `\"Buzz\"`, кратные 15 — `\"FizzBuzz\"`, остальные — число строкой.",
+  "requirements": [
+    "Сигнатура: `func FizzBuzz(n int) []string`.",
+    "Используй цикл `for` и `strconv.Itoa` для чисел.",
+    "Для `n = 15` длина результата — 15."
+  ],
+  "testFile": "testdata/loop-fizz-buzz_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "FizzBuzz",
+      "params": [
+        "int"
+      ],
+      "results": [
+        "[]string"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "FizzBuzz",
+      "nodes": [
+        "for"
+      ],
+      "message": "В функции `FizzBuzz` нужен цикл `for`."
+    },
+    {
+      "kind": "call",
+      "package": "strconv",
+      "function": "Itoa",
+      "message": "Используй `strconv.Itoa` для преобразования числа в строку."
+    }
+  ]
+}

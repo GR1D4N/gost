@@ -1,0 +1,38 @@
+{
+  "difficulty": 1,
+  "prompt": "Объяви const-блок, в котором через `iota` заданы три статуса: `{{unknown}} = 0`, `{{active}} = 1`, `{{disabled}} = 2`.",
+  "requirements": [
+    "Используй один const-блок и `iota`.",
+    "Порядок и значения: `{{unknown}}` → 0, `{{active}}` → 1, `{{disabled}}` → 2."
+  ],
+  "testFile": "testdata/var-iota_test.go",
+  "checks": [
+    {
+      "kind": "const",
+      "name": "{{unknown}}",
+      "value": "0"
+    },
+    {
+      "kind": "const",
+      "name": "{{active}}",
+      "value": "1"
+    },
+    {
+      "kind": "const",
+      "name": "{{disabled}}",
+      "value": "2"
+    }
+  ],
+  "values": [
+    {
+      "unknown": "StatusUnknown",
+      "active": "StatusActive",
+      "disabled": "StatusDisabled"
+    },
+    {
+      "unknown": "StateIdle",
+      "active": "StateRunning",
+      "disabled": "StateStopped"
+    }
+  ]
+}

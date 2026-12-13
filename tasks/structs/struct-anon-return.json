@@ -1,0 +1,22 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `MakePoint(x, y int)` с анонимной структурой в результате: функция возвращает `struct{ X, Y int }` и создаёт её литералом прямо в `return`.",
+  "requirements": [
+    "Сигнатура использует анонимный тип `struct{ X, Y int }`.",
+    "Возвращай литерал структуры с полями `X` и `Y`."
+  ],
+  "testFile": "testdata/struct-anon-return_test.go",
+  "checks": [
+    {
+      "kind": "node",
+      "function": "MakePoint",
+      "nodes": [
+        "composite"
+      ],
+      "message": "Возвращай литерал `struct{ X, Y int }{...}`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

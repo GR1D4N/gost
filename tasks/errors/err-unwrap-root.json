@@ -1,0 +1,39 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `RootCause(err error) error`, которая разворачивает цепочку через `errors.Unwrap` до самой внутренней ошибки.",
+  "requirements": [
+    "Сигнатура: `func RootCause(err error) error`.",
+    "Используй `errors.Unwrap` в цикле.",
+    "Для ошибки без обёрток верни её саму."
+  ],
+  "testFile": "testdata/err-unwrap-root_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "RootCause",
+      "params": [
+        "error"
+      ],
+      "results": [
+        "error"
+      ]
+    },
+    {
+      "kind": "call",
+      "package": "errors",
+      "function": "Unwrap",
+      "message": "Используй `errors.Unwrap`."
+    },
+    {
+      "kind": "node",
+      "function": "RootCause",
+      "nodes": [
+        "for"
+      ],
+      "message": "Разворачивай цепочку в цикле."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

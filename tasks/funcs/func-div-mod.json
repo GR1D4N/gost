@@ -1,0 +1,23 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `DivMod(a, b int) (int, int)`, которая возвращает частное и остаток от деления `a` на `b` (b > 0).",
+  "requirements": [
+    "Сигнатура: `func DivMod(a, b int) (int, int)`.",
+    "Используй операторы `/` и `%`."
+  ],
+  "testFile": "testdata/func-div-mod_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "DivMod",
+      "params": [
+        "int",
+        "int"
+      ],
+      "results": [
+        "int",
+        "int"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `MinMax(a, b int) (int, int)`, которая возвращает минимум и максимум из двух чисел именно в таком порядке.",
+  "requirements": [
+    "Сигнатура: `func MinMax(a, b int) (int, int)`.",
+    "Используй `if` / `else` и два возвращаемых значения."
+  ],
+  "testFile": "testdata/func-min-max_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "MinMax",
+      "params": [
+        "int",
+        "int"
+      ],
+      "results": [
+        "int",
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "MinMax",
+      "nodes": [
+        "if"
+      ],
+      "message": "В функции `MinMax` нужен `if`."
+    }
+  ]
+}

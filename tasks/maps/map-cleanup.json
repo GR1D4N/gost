@@ -1,0 +1,25 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `Cleanup(m map[string]int)`, которая удаляет из мапы все ключи со значением `0`. Функция ничего не возвращает.",
+  "requirements": [
+    "Сигнатура: `func Cleanup(m map[string]int)`.",
+    "Удаляй элементы встроенной функцией `delete`.",
+    "Удалять элементы можно прямо во время `for ... range`."
+  ],
+  "testFile": "testdata/map-cleanup_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Cleanup",
+      "params": [
+        "map[string]int"
+      ],
+      "results": []
+    },
+    {
+      "kind": "builtin",
+      "function": "delete",
+      "message": "Используй `delete` для удаления ключей."
+    }
+  ]
+}

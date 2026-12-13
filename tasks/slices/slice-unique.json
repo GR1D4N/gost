@@ -1,0 +1,34 @@
+{
+  "difficulty": 3,
+  "prompt": "Напиши функцию `Unique(nums []int) []int`, которая удаляет повторы, сохраняя порядок первого появления элементов.",
+  "requirements": [
+    "Сигнатура: `func Unique(nums []int) []int`.",
+    "Для проверки повторов используй `map[int]bool`."
+  ],
+  "testFile": "testdata/slice-unique_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Unique",
+      "params": [
+        "[]int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "Unique",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `Unique` нужен `for ... range`."
+    },
+    {
+      "kind": "mapType",
+      "type": "map[int]bool",
+      "message": "Используй `map[int]bool` для отслеживания повторов."
+    }
+  ]
+}

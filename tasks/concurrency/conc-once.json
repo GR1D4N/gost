@@ -1,0 +1,44 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи структуру `Lazy`, которая встраивает `sync.Once` и хранит поле `value int`. Метод `Get() int` с указательным получателем должен инициализировать `value` значением 42 ровно один раз через `l.Do(...)`.",
+  "requirements": [
+    "`Lazy` встраивает `sync.Once` и содержит поле `value int`.",
+    "`Get` использует `l.Do(func() { ... })`.",
+    "Повторные вызовы возвращают одно и то же значение."
+  ],
+  "testFile": "testdata/conc-once_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Lazy",
+      "fields": {
+        "value": "int"
+      }
+    },
+    {
+      "kind": "embedded",
+      "name": "Lazy",
+      "embedded": "sync.Once"
+    },
+    {
+      "kind": "method",
+      "receiver": "Lazy",
+      "name": "Get",
+      "params": [],
+      "results": [
+        "int"
+      ],
+      "pointer": true
+    },
+    {
+      "kind": "methodCall",
+      "function": "Get",
+      "receiver": "l",
+      "method": "Do",
+      "message": "Вызови `l.Do`, чтобы инициализация выполнилась один раз."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

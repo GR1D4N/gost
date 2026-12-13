@@ -1,0 +1,36 @@
+{
+  "difficulty": 3,
+  "prompt": "Определи структуру `Counter` с неэкспортируемым полем `count int` и двумя методами: `Increment()` с указательным получателем и `Value() int`, возвращающим текущее значение.",
+  "requirements": [
+    "Поле называется `count` и имеет тип `int`.",
+    "`Increment` должен иметь получатель `*Counter`, чтобы изменять счётчик.",
+    "`Value` возвращает `int`."
+  ],
+  "testFile": "testdata/struct-counter_test.go",
+  "checks": [
+    {
+      "kind": "struct",
+      "name": "Counter",
+      "fields": {
+        "count": "int"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "Counter",
+      "name": "Increment",
+      "params": [],
+      "results": [],
+      "pointer": true
+    },
+    {
+      "kind": "method",
+      "receiver": "Counter",
+      "name": "Value",
+      "params": [],
+      "results": [
+        "int"
+      ]
+    }
+  ]
+}

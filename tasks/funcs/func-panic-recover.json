@@ -1,0 +1,41 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `SafeDiv(a, b int) (result int, err error)`. При `b == 0` вызови `panic`, поймай его в `defer` через `recover` и верни ошибку `errors.New(\"division by zero\")`.",
+  "requirements": [
+    "Сигнатура: `func SafeDiv(a, b int) (result int, err error)`.",
+    "Используй `panic` и `defer` с `recover`.",
+    "Ошибка создаётся через `errors.New`."
+  ],
+  "testFile": "testdata/func-panic-recover_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SafeDiv",
+      "params": [
+        "int",
+        "int"
+      ],
+      "results": [
+        "int",
+        "error"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SafeDiv",
+      "nodes": [
+        "defer"
+      ],
+      "message": "Поймай панику в `defer`."
+    },
+    {
+      "kind": "call",
+      "package": "errors",
+      "function": "New",
+      "message": "Используй `errors.New` для ошибки."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

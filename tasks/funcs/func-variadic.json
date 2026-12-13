@@ -1,0 +1,29 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши вариадик-функцию `SumAll(nums ...int) int`, которая возвращает сумму всех переданных чисел (или `0`, если аргументов нет).",
+  "requirements": [
+    "Сигнатура: `func SumAll(nums ...int) int`.",
+    "Внутри перебери `nums` через `for ... range`."
+  ],
+  "testFile": "testdata/func-variadic_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SumAll",
+      "params": [
+        "...int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SumAll",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `SumAll` нужен `for ... range`."
+    }
+  ]
+}

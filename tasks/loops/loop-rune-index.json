@@ -1,0 +1,41 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `RunePositions(s string) []int`, возвращающий байтовые позиции начала каждого символа (rune). Используй `for i, r := range s`. Например, для `{{s}}`.",
+  "requirements": [
+    "Сигнатура: `func RunePositions(s string) []int`.",
+    "Используй `for i, r := range s` и индекс `i`.",
+    "Для \"go\" результат — `[0 1]`."
+  ],
+  "testFile": "testdata/loop-rune-index_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "RunePositions",
+      "params": [
+        "string"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "RunePositions",
+      "nodes": [
+        "range"
+      ],
+      "message": "Используй `for i, r := range s`."
+    }
+  ],
+  "values": [
+    {
+      "s": {
+        "$string": [
+          "привет",
+          "мир",
+          "gost"
+        ]
+      }
+    }
+  ]
+}

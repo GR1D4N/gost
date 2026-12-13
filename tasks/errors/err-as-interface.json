@@ -1,0 +1,38 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи интерфейс `Temporary` с методом `Temporary() bool` и функцию `IsTemporary(err error) bool`, которая через `errors.As` проверяет, реализует ли ошибка этот интерфейс, и возвращает результат метода.",
+  "requirements": [
+    "`Temporary` — интерфейс с методом `Temporary() bool`.",
+    "`IsTemporary` использует `errors.As`.",
+    "Обычная ошибка без метода должна давать `false`."
+  ],
+  "testFile": "testdata/err-as-interface_test.go",
+  "checks": [
+    {
+      "kind": "interface",
+      "name": "Temporary",
+      "methods": {
+        "Temporary": "Temporary() bool"
+      }
+    },
+    {
+      "kind": "func",
+      "name": "IsTemporary",
+      "params": [
+        "error"
+      ],
+      "results": [
+        "bool"
+      ]
+    },
+    {
+      "kind": "call",
+      "package": "errors",
+      "function": "As",
+      "message": "Используй `errors.As` с интерфейсным значением."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

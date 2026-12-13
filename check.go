@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -13,14 +12,7 @@ import (
 	"go/types"
 	"strconv"
 	"strings"
-	"time"
 )
-
-type CheckResult struct {
-	OK         bool     `json:"ok"`
-	Errors     []string `json:"errors,omitempty"`
-	DurationMS int64    `json:"durationMs"`
-}
 
 type checkCtx struct {
 	src  string
@@ -32,58 +24,6 @@ type checkCtx struct {
 type astNode struct {
 	Node ast.Node
 	Kind string
-}
-
-// CheckAnswer — единая точка проверки ответа.
-func CheckAnswer(topic string, seed int64, code string) CheckResult {
-	return CheckAnswerWithContext(context.Background(), topic, seed, code)
-}
-
-// CheckAnswerWithContext позволяет отменить проверку вместе с HTTP-запросом.
-func CheckAnswerWithContext(ctx context.Context, topic string, seed int64, code string) CheckResult {
-	started := time.Now()
-	task := genTask(topic, seed)
-	if task == nil {
-		return CheckResult{Errors: []string{"Задание не найдено. Начни тренировку заново."}, DurationMS: time.Since(started).Milliseconds()}
-	}
-	if strings.TrimSpace(code) == "" {
-		return CheckResult{Errors: []string{"Поле с кодом пустое — напиши решение."}, DurationMS: time.Since(started).Milliseconds()}
-	}
-
-	src, offset := ensurePackage(code)
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "solution.go", src, parser.ParseComments|parser.AllErrors)
-	if err != nil {
-		return CheckResult{
-			Errors:     dedupeErrors(formatParseErrors(err, offset)),
-			DurationMS: time.Since(started).Milliseconds(),
-		}
-	}
-
-	checkCtx := &checkCtx{src: src, fset: fset, file: file}
-	checkCtx.info = typeInfo(fset, file)
-
-	errs := make([]string, 0, 8)
-	for _, check := range task.checks {
-		errs = append(errs, check(checkCtx)...)
-	}
-
-	if task.testSrc != "" {
-		errs = append(errs, runGoTest(ctx, src, task.testSrc, task.race)...)
-	} else if !task.skipBuild {
-		errs = append(errs, runGoBuild(ctx, src)...)
-	}
-
-	errs = dedupeErrors(errs)
-	if len(errs) > 12 {
-		errs = append(errs[:12], "…и ещё ошибки. Исправь первые и проверь снова.")
-	}
-
-	return CheckResult{
-		OK:         len(errs) == 0,
-		Errors:     errs,
-		DurationMS: time.Since(started).Milliseconds(),
-	}
 }
 
 func ensurePackage(code string) (string, int) {
@@ -262,8 +202,26 @@ func inferExprType(e ast.Expr) string {
 	return ""
 }
 
+func quote(s string) string {
+	return fmt.Sprintf("%q", s)
+}
+
 func (c *checkCtx) declValue(ref *declRef) (string, bool) {
-	if ref == nil || ref.value == nil {
+	if ref == nil {
+		return "", false
+	}
+	// Для констант берём значение из объекта: так корректно работают `iota`
+	// и неявное повторение выражения в const-блоке.
+	if obj, ok := c.info.Defs[ref.ident]; ok {
+		if cst, ok := obj.(*types.Const); ok && cst.Val() != nil {
+			v := cst.Val()
+			if v.Kind() == constant.String {
+				return quote(constant.StringVal(v)), true
+			}
+			return v.String(), true
+		}
+	}
+	if ref.value == nil {
 		return "", false
 	}
 	if tv, ok := c.info.Types[ref.value]; ok && tv.Value != nil {
@@ -451,6 +409,18 @@ func findFunc(file *ast.File, name string, withRecv bool) *ast.FuncDecl {
 			continue
 		}
 		if withRecv == (fn.Recv != nil) {
+			return fn
+		}
+	}
+	return nil
+}
+
+// findCallable ищет функцию или метод по имени — для проверок конструкций,
+// которым не важен вид получателя.
+func findCallable(file *ast.File, name string) *ast.FuncDecl {
+	for _, d := range file.Decls {
+		fn, ok := d.(*ast.FuncDecl)
+		if ok && fn.Name.Name == name && fn.Body != nil {
 			return fn
 		}
 	}
@@ -711,7 +681,7 @@ func checkTypeExists(name string) checkFn {
 
 func checkInFunc(name string, pred func(astNode) bool, msg string) checkFn {
 	return func(c *checkCtx) []string {
-		fn := findFunc(c.file, name, false)
+		fn := findCallable(c.file, name)
 		if fn == nil || fn.Body == nil {
 			return nil
 		}
@@ -721,6 +691,49 @@ func checkInFunc(name string, pred func(astNode) bool, msg string) checkFn {
 				return false
 			}
 			if kind := nodeKind(n); kind != "" && pred(astNode{Node: n, Kind: kind}) {
+				found = true
+				return false
+			}
+			return true
+		})
+		if !found {
+			return []string{msg}
+		}
+		return nil
+	}
+}
+
+// checkNodesInFunc требует хотя бы одну конструкцию из списка kinds.
+func checkNodesInFunc(name string, kinds []string, msg string) checkFn {
+	allowed := make(map[string]bool, len(kinds))
+	for _, k := range kinds {
+		allowed[k] = true
+	}
+	return checkInFunc(name, func(n astNode) bool { return allowed[n.Kind] }, msg)
+}
+
+// checkMethodCallInFunc ищет вызов вида receiver.method(...) внутри функции.
+func checkMethodCallInFunc(funcName, receiver, method, msg string) checkFn {
+	return func(c *checkCtx) []string {
+		fn := findCallable(c.file, funcName)
+		if fn == nil || fn.Body == nil {
+			return nil
+		}
+		found := false
+		ast.Inspect(fn.Body, func(n ast.Node) bool {
+			if found || n == nil {
+				return false
+			}
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			sel, ok := call.Fun.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			id, ok := sel.X.(*ast.Ident)
+			if ok && id.Name == receiver && sel.Sel.Name == method {
 				found = true
 				return false
 			}
@@ -755,6 +768,21 @@ func nodeKind(n ast.Node) string {
 		return "funclit"
 	case *ast.SliceExpr:
 		return "slice"
+	case *ast.DeferStmt:
+		return "defer"
+	case *ast.LabeledStmt:
+		return "label"
+	case *ast.TypeAssertExpr:
+		return "typeassert"
+	case *ast.CompositeLit:
+		return "composite"
+	case *ast.BranchStmt:
+		switch x.Tok {
+		case token.GOTO:
+			return "goto"
+		case token.FALLTHROUGH:
+			return "fallthrough"
+		}
 	case *ast.BinaryExpr:
 		if x.Op == token.LAND {
 			return "and"

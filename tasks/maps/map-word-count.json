@@ -1,0 +1,35 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши функцию `WordCount(words []string) map[string]int`, которая считает, сколько раз встречается каждое слово.",
+  "requirements": [
+    "Сигнатура: `func WordCount(words []string) map[string]int`.",
+    "Создай мапу через `make`.",
+    "Увеличивай счётчик через `counts[word]++`."
+  ],
+  "testFile": "testdata/map-word-count_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "WordCount",
+      "params": [
+        "[]string"
+      ],
+      "results": [
+        "map[string]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "WordCount",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `WordCount` нужен `for ... range`."
+    },
+    {
+      "kind": "builtin",
+      "function": "make",
+      "message": "Создай мапу через `make`."
+    }
+  ]
+}

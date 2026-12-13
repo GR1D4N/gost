@@ -1,0 +1,38 @@
+{
+  "difficulty": 2,
+  "prompt": "Напиши `FilterEven(nums []int) []int`, которая фильтрует чётные значения, переиспользуя память исходного среза через `nums[:0]`.",
+  "requirements": [
+    "Сигнатура: `func FilterEven(nums []int) []int`.",
+    "Начни результат с `nums[:0]`.",
+    "Добавляй подходящие элементы через `append`."
+  ],
+  "testFile": "testdata/slice-filter-inplace_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "FilterEven",
+      "params": [
+        "[]int"
+      ],
+      "results": [
+        "[]int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "FilterEven",
+      "nodes": [
+        "slice"
+      ],
+      "message": "Используй `nums[:0]` для переиспользования памяти."
+    },
+    {
+      "kind": "builtin",
+      "function": "append",
+      "message": "Добавляй элементы через `append`."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи тип `MultiError []error` и метод `Error() string`, который склеивает сообщения через `; `. Такой срез ошибок сам становится ошибкой.",
+  "requirements": [
+    "`MultiError` — именованный тип на основе `[]error`.",
+    "Метод `Error` возвращает сообщения по порядку через `; ` без хвостового разделителя."
+  ],
+  "testFile": "testdata/err-multi-error_test.go",
+  "checks": [
+    {
+      "kind": "typeExists",
+      "name": "MultiError"
+    },
+    {
+      "kind": "method",
+      "receiver": "MultiError",
+      "name": "Error",
+      "params": [],
+      "results": [
+        "string"
+      ]
+    }
+  ],
+  "values": [
+    {}
+  ]
+}

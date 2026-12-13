@@ -1,0 +1,23 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `Swap(a, b string) (string, string)`, которая возвращает строки в обратном порядке.",
+  "requirements": [
+    "Сигнатура: `func Swap(a, b string) (string, string)`.",
+    "Первый результат — бывший `b`, второй — бывший `a`."
+  ],
+  "testFile": "testdata/func-swap_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "Swap",
+      "params": [
+        "string",
+        "string"
+      ],
+      "results": [
+        "string",
+        "string"
+      ]
+    }
+  ]
+}

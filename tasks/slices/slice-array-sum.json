@@ -1,0 +1,29 @@
+{
+  "difficulty": 1,
+  "prompt": "Напиши функцию `SumArray(arr [5]int) int`, которая принимает массив из пяти целых чисел и возвращает их сумму.",
+  "requirements": [
+    "Сигнатура: `func SumArray(arr [5]int) int`.",
+    "Перебери массив через `for ... range`."
+  ],
+  "testFile": "testdata/slice-array-sum_test.go",
+  "checks": [
+    {
+      "kind": "func",
+      "name": "SumArray",
+      "params": [
+        "[5]int"
+      ],
+      "results": [
+        "int"
+      ]
+    },
+    {
+      "kind": "node",
+      "function": "SumArray",
+      "nodes": [
+        "range"
+      ],
+      "message": "В функции `SumArray` нужен `for ... range`."
+    }
+  ]
+}

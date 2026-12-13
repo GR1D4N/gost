@@ -1,0 +1,52 @@
+{
+  "difficulty": 2,
+  "prompt": "Определи тип ошибки `CodeError` с полем `Code int` и методом `Error() string`, возвращающим `code <число>`. Напиши `CodeOf(err error) (int, bool)`, который достаёт код через `errors.As`, разворачивая цепочку обёрток.",
+  "requirements": [
+    "`CodeError` — структура с полем `Code int`.",
+    "Метод `Error` у `*CodeError` возвращает строку вида `code 404`.",
+    "`CodeOf` использует `errors.As` и возвращает `(код, true)` либо `(0, false)`."
+  ],
+  "testFile": "testdata/err-as-code_test.go",
+  "checks": [
+    {
+      "kind": "typeExists",
+      "name": "CodeError"
+    },
+    {
+      "kind": "struct",
+      "name": "CodeError",
+      "fields": {
+        "Code": "int"
+      }
+    },
+    {
+      "kind": "method",
+      "receiver": "CodeError",
+      "name": "Error",
+      "params": [],
+      "results": [
+        "string"
+      ]
+    },
+    {
+      "kind": "func",
+      "name": "CodeOf",
+      "params": [
+        "error"
+      ],
+      "results": [
+        "int",
+        "bool"
+      ]
+    },
+    {
+      "kind": "call",
+      "package": "errors",
+      "function": "As",
+      "message": "Используй `errors.As`, чтобы достать `*CodeError` из цепочки."
+    }
+  ],
+  "values": [
+    {}
+  ]
+}
