@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -27,6 +28,7 @@ type checkRequest struct {
 	Topic     string `json:"topic"`
 	Seed      int64  `json:"seed"`
 	Code      string `json:"code"`
+	Ticket    string `json:"ticket"`
 	SessionID string `json:"sessionId,omitempty"`
 }
 
@@ -51,18 +53,24 @@ type Server struct {
 	checkSem   chan struct{}
 	sessChecks *keyedSemaphore
 
-	createLimiter       *fixedWindowLimiter
-	checkSessionLimiter *fixedWindowLimiter
-	checkIPLimiter      *fixedWindowLimiter
-	pingLimiter         *fixedWindowLimiter
+	createLimiter       rateLimiter
+	checkSessionLimiter rateLimiter
+	checkIPLimiter      rateLimiter
+	pingLimiter         rateLimiter
+	buildLimiter        rateLimiter
 
-	trustProxy   bool
-	maxCodeBytes int64
-	maxBodyBytes int64
-	maxCheckTime time.Duration
+	trustProxy        bool
+	maxCodeBytes      int64
+	maxBodyBytes      int64
+	maxCheckTime      time.Duration
+	checkQueueTimeout time.Duration
 }
 
 func newServer(registry *Registry) *Server {
+	return newServerWithExecutor(registry, nil)
+}
+
+func newServerWithExecutor(registry *Registry, executor Executor) *Server {
 	maxConcurrent := envInt("GOST_MAX_CONCURRENT_CHECKS", defaultMaxConcurrentCheck)
 	if maxConcurrent < 1 {
 		maxConcurrent = 1
@@ -73,39 +81,45 @@ func newServer(registry *Registry) *Server {
 		maxBody = maxCode + 4096
 	}
 	maxCheckTime := envDuration("GOST_MAX_CHECK_DURATION", defaultCheckDuration)
+	maxKeys := envInt("GOST_RATE_LIMIT_MAX_KEYS", 10000)
+
+	// Лимитеры общие между репликами, если задан GOST_REDIS_ADDR;
+	// иначе — локальная память (один инстанс).
+	var redis *redisClient
+	if addr := strings.TrimSpace(os.Getenv("GOST_REDIS_ADDR")); addr != "" {
+		if client, err := newRedisClient(addr); err == nil && client.Ping() == nil {
+			redis = client
+		} else if err != nil {
+			slog.Error("bad GOST_REDIS_ADDR, falling back to in-memory limiters", "err", err)
+		} else {
+			slog.Error("redis unreachable, falling back to in-memory limiters")
+		}
+	}
+	makeLimiter := func(prefix string, perMinute int) rateLimiter {
+		if redis != nil {
+			return newRedisRateLimiter(redis, "gost:rl:"+prefix, perMinute, time.Minute)
+		}
+		return newFixedWindowLimiter(perMinute, time.Minute, maxKeys)
+	}
 
 	return &Server{
 		registry:   registry,
-		checker:    newChecker(registry),
+		checker:    newCheckerWithExecutor(registry, executor),
 		sessions:   newSessionStore(),
 		checkSem:   make(chan struct{}, maxConcurrent),
 		sessChecks: newKeyedSemaphore(1),
 
-		createLimiter: newFixedWindowLimiter(
-			envInt("GOST_SESSION_CREATES_PER_MINUTE_PER_IP", 10),
-			time.Minute,
-			envInt("GOST_RATE_LIMIT_MAX_KEYS", 10000),
-		),
-		checkSessionLimiter: newFixedWindowLimiter(
-			envInt("GOST_CHECKS_PER_MINUTE_PER_SESSION", 60),
-			time.Minute,
-			envInt("GOST_RATE_LIMIT_MAX_KEYS", 10000),
-		),
-		checkIPLimiter: newFixedWindowLimiter(
-			envInt("GOST_CHECKS_PER_MINUTE_PER_IP", 120),
-			time.Minute,
-			envInt("GOST_RATE_LIMIT_MAX_KEYS", 10000),
-		),
-		pingLimiter: newFixedWindowLimiter(
-			envInt("GOST_PINGS_PER_MINUTE_PER_SESSION", 120),
-			time.Minute,
-			envInt("GOST_RATE_LIMIT_MAX_KEYS", 10000),
-		),
+		createLimiter:       makeLimiter("create:", envInt("GOST_SESSION_CREATES_PER_MINUTE_PER_IP", 10)),
+		checkSessionLimiter: makeLimiter("check-session:", envInt("GOST_CHECKS_PER_MINUTE_PER_SESSION", 60)),
+		checkIPLimiter:      makeLimiter("check-ip:", envInt("GOST_CHECKS_PER_MINUTE_PER_IP", 120)),
+		pingLimiter:         makeLimiter("ping:", envInt("GOST_PINGS_PER_MINUTE_PER_SESSION", 120)),
+		buildLimiter:        makeLimiter("build-session:", envInt("GOST_BUILD_SESSIONS_PER_MINUTE_PER_SESSION", 120)),
 
-		trustProxy:   trustProxyDefault(),
-		maxCodeBytes: int64(maxCode),
-		maxBodyBytes: int64(maxBody),
-		maxCheckTime: maxCheckTime,
+		trustProxy:        trustProxyDefault(),
+		maxCodeBytes:      int64(maxCode),
+		maxBodyBytes:      int64(maxBody),
+		maxCheckTime:      maxCheckTime,
+		checkQueueTimeout: envDuration("GOST_CHECK_QUEUE_TIMEOUT", 5*time.Second),
 	}
 }
 
@@ -117,21 +131,65 @@ func (s *Server) routes() http.Handler {
 		panic(err)
 	}
 
+	mux.HandleFunc("/healthz", s.handleHealth)
+	mux.HandleFunc("/readyz", s.handleReady)
 	mux.HandleFunc("/api/topics", s.handleTopics)
 	mux.HandleFunc("/api/session", s.handleSession)
 	mux.HandleFunc("/api/session/ping", s.handleSessionPing)
 	mux.HandleFunc("/api/session/close", s.handleSessionClose)
 	mux.HandleFunc("/api/check", s.handleCheck)
 	mux.HandleFunc("/api/run", s.handleRun)
-	mux.Handle("/", noCache(http.FileServer(http.FS(static))))
+	mux.Handle("/", staticHandler(static))
 
 	return securityHeaders(
-		recoverPanic(
-			requireSameOrigin(
-				maxRequestSize(mux, s.maxBodyBytes),
+		requestLog(
+			recoverPanic(
+				requireSameOrigin(
+					maxRequestSize(mux, s.maxBodyBytes),
+				),
 			),
 		),
 	)
+}
+
+// staticHandler отдаёт встроенный фронт: HTML не кешируем, ассеты —
+// с коротким кешем и gzip (файлы версионируются в index.html через ?v=).
+func staticHandler(static fs.FS) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path := r.URL.Path
+		switch {
+		case strings.HasSuffix(path, ".html") || path == "/" || path == "":
+			w.Header().Set("Cache-Control", "no-store")
+		case strings.HasSuffix(path, ".css") || strings.HasSuffix(path, ".js") || strings.HasSuffix(path, ".svg"):
+			w.Header().Set("Cache-Control", "public, max-age=300")
+		default:
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		serveGzip(w, r, http.FileServer(http.FS(static)))
+	})
+}
+
+func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "version": appVersion})
+}
+
+func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	if s.registry == nil || s.registry.taskCount() == 0 {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"status": "not ready", "version": appVersion})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status": "ready", "version": appVersion,
+		"executor": s.checker.executorState(),
+	})
 }
 
 func (s *Server) handleTopics(w http.ResponseWriter, r *http.Request) {
@@ -160,7 +218,7 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ip := clientIP(r, s.trustProxy)
-	if !s.createLimiter.allow("create:" + ip) {
+	if !s.createLimiter.Allow("create:" + rateLimitIP(ip)) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "слишком много созданий сессий"})
 		return
 	}
@@ -201,6 +259,10 @@ func (s *Server) handleBuildSession(w http.ResponseWriter, r *http.Request) {
 		writeSessionError(w, err)
 		return
 	}
+	if !s.buildLimiter.Allow("build-session:" + sess.ID) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "слишком частые запросы заданий"})
+		return
+	}
 
 	topic := r.URL.Query().Get("topic")
 	if topic == "" {
@@ -219,6 +281,10 @@ func (s *Server) handleBuildSession(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
+	now := time.Now()
+	for _, task := range tasks {
+		task.Ticket = s.sessions.issueTaskTicket(sess.ID, task.Topic, task.Seed, now)
+	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"sessionId": s.sessions.refresh(sess),
@@ -236,7 +302,7 @@ func (s *Server) handleSessionPing(w http.ResponseWriter, r *http.Request) {
 		writeSessionError(w, err)
 		return
 	}
-	if !s.pingLimiter.allow("ping:" + sess.ID) {
+	if !s.pingLimiter.Allow("ping:" + sess.ID) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many pings"})
 		return
 	}
@@ -293,11 +359,11 @@ func (s *Server) handleCheck(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ip := clientIP(r, s.trustProxy)
-	if !s.checkSessionLimiter.allow("check-session:" + sess.ID) {
+	if !s.checkSessionLimiter.Allow("check-session:" + sess.ID) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "слишком много проверок"})
 		return
 	}
-	if !s.checkIPLimiter.allow("check-ip:" + ip) {
+	if !s.checkIPLimiter.Allow("check-ip:" + rateLimitIP(ip)) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "слишком много проверок"})
 		return
 	}
@@ -315,6 +381,10 @@ func (s *Server) handleCheck(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "слишком большой код"})
 		return
 	}
+	if !s.sessions.verifyTaskTicket(req.Ticket, sess.ID, req.Topic, req.Seed, time.Now()) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "недействительный билет задания: начни тренировку заново"})
+		return
+	}
 
 	// One compiler job per anonymous session + global concurrency limit.
 	if !s.sessChecks.acquire(sess.ID) {
@@ -323,7 +393,8 @@ func (s *Server) handleCheck(w http.ResponseWriter, r *http.Request) {
 	}
 	defer s.sessChecks.release(sess.ID)
 
-	if !acquireSem(s.checkSem, r) {
+	if !acquireSemWait(s.checkSem, r.Context(), s.checkQueueTimeout) {
+		w.Header().Set("Retry-After", "2")
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "сервер занят, попробуй ещё раз"})
 		return
 	}
@@ -354,11 +425,11 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ip := clientIP(r, s.trustProxy)
-	if !s.checkSessionLimiter.allow("check-session:" + sess.ID) {
+	if !s.checkSessionLimiter.Allow("check-session:" + sess.ID) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "слишком много запусков"})
 		return
 	}
-	if !s.checkIPLimiter.allow("check-ip:" + ip) {
+	if !s.checkIPLimiter.Allow("check-ip:" + rateLimitIP(ip)) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "слишком много запусков"})
 		return
 	}
@@ -379,7 +450,8 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 	}
 	defer s.sessChecks.release(sess.ID)
 
-	if !acquireSem(s.checkSem, r) {
+	if !acquireSemWait(s.checkSem, r.Context(), s.checkQueueTimeout) {
+		w.Header().Set("Retry-After", "2")
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "сервер занят, попробуй ещё раз"})
 		return
 	}
@@ -415,6 +487,10 @@ func main() {
 	open := flag.Bool("open", envBool("GOST_OPEN", !isVercel()), "открыть браузер после запуска")
 	tasksDir := flag.String("tasks", strings.TrimSpace(os.Getenv("GOST_TASKS_DIR")), "каталог с JSON-заданиями (по умолчанию встроенные)")
 	flag.Parse()
+
+	if _, err := loadStartupConfig(); err != nil {
+		log.Fatalf("некорректная конфигурация: %v", err)
+	}
 
 	registry, err := loadRegistry(*tasksDir)
 	if err != nil {

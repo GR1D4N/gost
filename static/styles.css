@@ -353,11 +353,18 @@ main { position: relative; z-index: 1; }
   font-weight: 650;
 }
 
+.hero-tool-wrap {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  margin-left: auto;
+}
+
 .hero-tool {
   display: grid;
   place-items: center;
   flex: none;
-  margin-left: auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1256,6 +1263,7 @@ main { position: relative; z-index: 1; }
   .hero { padding-top: 0; }
   .hero-top { gap: 14px; }
   .hero-top h1 { font-size: clamp(38px, 12vw, 54px); }
+  .hero-tool-wrap { gap: 8px; }
   .hero-tool svg { width: 32px; height: 32px; }
   .hero-sub { font-size: 14.5px; }
   .config-row { margin: 28px 0 40px; gap: 16px; }

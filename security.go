@@ -1,8 +1,14 @@
 package main
 
 import (
+	"context"
+	crand "crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
@@ -72,8 +78,14 @@ func trustProxyDefault() bool {
 	return envBool("GOST_TRUST_PROXY", isVercel())
 }
 
+// rateLimiter — общий интерфейс лимитеров (in-memory или Redis).
+type rateLimiter interface {
+	Allow(key string) bool
+}
+
 // fixedWindowLimiter — простой in-memory rate limiter без внешних зависимостей.
-// Для multi-instance deployment замените на Redis/anti-DDoS на reverse proxy.
+// Для multi-instance deployment задайте GOST_REDIS_ADDR (redisRateLimiter)
+// и/или режьте на reverse proxy.
 type fixedWindowLimiter struct {
 	mu sync.Mutex
 
@@ -101,7 +113,7 @@ func newFixedWindowLimiter(max int, window time.Duration, maxKeys int) *fixedWin
 	}
 }
 
-func (l *fixedWindowLimiter) allow(key string) bool {
+func (l *fixedWindowLimiter) Allow(key string) bool {
 	if l.max <= 0 {
 		return true
 	}
@@ -173,6 +185,7 @@ func recoverPanic(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if rec := recover(); rec != nil {
+				slog.Error("panic recovered", "err", fmt.Sprint(rec), "method", r.Method, "path", r.URL.Path, "stack", string(debug.Stack()))
 				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "внутренняя ошибка сервера"})
 			}
 		}()
@@ -180,10 +193,51 @@ func recoverPanic(next http.Handler) http.Handler {
 	})
 }
 
-func noCache(next http.Handler) http.Handler {
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+	wrote  bool
+}
+
+func (r *statusRecorder) WriteHeader(status int) {
+	if !r.wrote {
+		r.status = status
+		r.wrote = true
+	}
+	r.ResponseWriter.WriteHeader(status)
+}
+
+func (r *statusRecorder) Write(p []byte) (int, error) {
+	if !r.wrote {
+		r.status = http.StatusOK
+		r.wrote = true
+	}
+	return r.ResponseWriter.Write(p)
+}
+
+// requestLog присваивает X-Request-Id и пишет одну structured-строку на запрос.
+func requestLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
-		next.ServeHTTP(w, r)
+		id := strings.TrimSpace(r.Header.Get("X-Request-Id"))
+		if id == "" {
+			var b [8]byte
+			if _, err := crand.Read(b[:]); err == nil {
+				id = hex.EncodeToString(b[:])
+			}
+		}
+		if id != "" {
+			w.Header().Set("X-Request-Id", id)
+		}
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		start := time.Now()
+		next.ServeHTTP(rec, r)
+		slog.Info("http request",
+			"requestId", id,
+			"method", r.Method,
+			"path", r.URL.Path,
+			"status", rec.status,
+			"durationMs", time.Since(start).Milliseconds(),
+		)
 	})
 }
 
@@ -245,11 +299,25 @@ func maxRequestSize(next http.Handler, maxBytes int64) http.Handler {
 	})
 }
 
-func acquireSem(sem chan struct{}, r *http.Request) bool {
+// acquireSemWait ждёт свободный слот до timeout вместо мгновенного отказа:
+// короткая очередь сглаживает синхронные всплески (класс нажал «Проверить»).
+func acquireSemWait(sem chan struct{}, ctx context.Context, timeout time.Duration) bool {
+	if timeout <= 0 {
+		select {
+		case sem <- struct{}{}:
+			return true
+		default:
+			return false
+		}
+	}
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
 	select {
 	case sem <- struct{}{}:
 		return true
-	default:
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
 		return false
 	}
 }

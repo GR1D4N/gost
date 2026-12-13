@@ -7,13 +7,23 @@ import (
 	"fmt"
 	"go/parser"
 	"go/token"
-	"log"
+	"log/slog"
 	"strings"
+	"sync"
 	"time"
+)
+
+// Статусы результатов проверки. "unavailable" — инфра недоступна, это не
+// ошибка студента и не должно попадать в статистику попыток.
+const (
+	statusPassed      = "passed"
+	statusFailed      = "failed"
+	statusUnavailable = "unavailable"
 )
 
 type CheckResult struct {
 	OK         bool     `json:"ok"`
+	Status     string   `json:"status,omitempty"`
 	Errors     []string `json:"errors,omitempty"`
 	DurationMS int64    `json:"durationMs"`
 }
@@ -21,6 +31,7 @@ type CheckResult struct {
 // RunResult — результат свободного запуска кода из редактора.
 type RunResult struct {
 	OK         bool     `json:"ok"`
+	Status     string   `json:"status,omitempty"`
 	Output     string   `json:"output,omitempty"`
 	Errors     []string `json:"errors,omitempty"`
 	DurationMS int64    `json:"durationMs"`
@@ -36,23 +47,67 @@ import "testing"
 func TestTask(t *testing.T) {}
 `
 
-// checker объединяет быстрые AST-проверки (локально) и запуск тестов в
-// Go Playground. Результаты повторных одинаковых ответов кешируются.
+// checker объединяет быстрые AST-проверки (локально) и запуск тестов во
+// внешней песочнице (Executor). Результаты повторных одинаковых ответов
+// кешируются; параллельные одинаковые проверки объединяются singleflight-ом.
 type checker struct {
-	registry   *Registry
-	playground *playground
-	cache      *resultCache
+	registry *Registry
+	executor Executor
+	cache    *resultCache
+
+	mu       sync.Mutex
+	inflight map[string]*inflightCall
 }
 
-func newChecker(registry *Registry) *checker {
+type inflightCall struct {
+	done   chan struct{}
+	result CheckResult
+}
+
+func newCheckerWithExecutor(registry *Registry, executor Executor) *checker {
+	if executor == nil {
+		executor = newPlayground()
+	}
 	return &checker{
-		registry:   registry,
-		playground: newPlayground(),
+		registry: registry,
+		executor: executor,
 		cache: newResultCache(
 			envInt("GOST_RESULT_CACHE_SIZE", defaultResultCacheSize),
 			envDuration("GOST_RESULT_CACHE_TTL", defaultResultCacheTTL),
 		),
+		inflight: map[string]*inflightCall{},
 	}
+}
+
+func (c *checker) executorState() string {
+	if p, ok := c.executor.(*playground); ok {
+		return p.breakerState()
+	}
+	return "custom"
+}
+
+func (c *checker) flightStart(key string) (*inflightCall, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.inflight == nil {
+		c.inflight = map[string]*inflightCall{}
+	}
+	if call, ok := c.inflight[key]; ok {
+		return call, false
+	}
+	call := &inflightCall{done: make(chan struct{})}
+	c.inflight[key] = call
+	return call, true
+}
+
+func (c *checker) flightFinish(key string, call *inflightCall, result CheckResult) {
+	call.result = result
+	c.mu.Lock()
+	if c.inflight[key] == call {
+		delete(c.inflight, key)
+	}
+	c.mu.Unlock()
+	close(call.done)
 }
 
 // Check — единая точка проверки ответа.
@@ -61,6 +116,7 @@ func (c *checker) Check(ctx context.Context, topic string, seed int64, code stri
 	if task == nil {
 		return CheckResult{
 			OK:     false,
+			Status: statusFailed,
 			Errors: []string{"Задание не найдено. Начни тренировку заново."},
 		}
 	}
@@ -71,12 +127,23 @@ func (c *checker) Check(ctx context.Context, topic string, seed int64, code stri
 func (c *checker) Run(ctx context.Context, code string) RunResult {
 	started := time.Now()
 	result := func(output string, errs ...string) RunResult {
+		status := statusPassed
+		if len(errs) > 0 {
+			status = statusFailed
+		}
 		return RunResult{
 			OK:         len(errs) == 0,
+			Status:     status,
 			Output:     output,
 			Errors:     finishErrors(errs),
 			DurationMS: time.Since(started).Milliseconds(),
 		}
+	}
+	resultStatus := func(status, output string, errs ...string) RunResult {
+		r := result(output, errs...)
+		r.Status = status
+		r.OK = status == statusPassed
+		return r
 	}
 
 	if strings.TrimSpace(code) == "" {
@@ -91,18 +158,21 @@ func (c *checker) Run(ctx context.Context, code string) RunResult {
 		return result("", "В коде есть строка вида `-- файл --`. Она ломает формат отправки в песочницу — убери её.")
 	}
 
-	resp, err := c.playground.Compile(ctx, src)
+	resp, err := c.executor.Compile(ctx, src)
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-			return result("", "Запуск занял слишком много времени. Возможно, программа зависла — проверь циклы и каналы.")
+			return resultStatus(statusUnavailable, "", "Запуск занял слишком много времени. Возможно, программа зависла — проверь циклы и каналы.")
 		}
-		log.Printf("gost: playground: %v", err)
-		return result("", "Сервис запуска временно недоступен. Попробуй ещё раз через минуту.")
+		slog.Warn("executor unavailable", "err", err)
+		return resultStatus(statusUnavailable, "", "Сервис запуска временно недоступен. Попробуй ещё раз через минуту.")
 	}
 
 	out := programOutput(resp)
 	if strings.TrimSpace(resp.Errors) != "" {
-		return result(out, parseBuildErrors(resp.Errors)...)
+		if isPlaygroundTimeout(resp.Errors) {
+			return resultStatus(statusUnavailable, out, "Запуск занял слишком много времени. Возможно, программа зависла — проверь циклы и каналы.")
+		}
+		return result(out, parseBuildErrorsOffset(resp.Errors, offset)...)
 	}
 	if resp.Status != 0 {
 		errs := parseTestEvents(resp.Events)
@@ -130,11 +200,22 @@ func (c *checker) checkTask(ctx context.Context, task *Task, code string) CheckR
 	started := time.Now()
 	result := func(errs ...string) CheckResult {
 		errs = finishErrors(errs)
+		status := statusPassed
+		if len(errs) > 0 {
+			status = statusFailed
+		}
 		return CheckResult{
 			OK:         len(errs) == 0,
+			Status:     status,
 			Errors:     errs,
 			DurationMS: time.Since(started).Milliseconds(),
 		}
+	}
+	resultStatus := func(status string, errs ...string) CheckResult {
+		r := result(errs...)
+		r.Status = status
+		r.OK = status == statusPassed
+		return r
 	}
 
 	if strings.TrimSpace(code) == "" {
@@ -181,19 +262,52 @@ func (c *checker) checkTask(ctx context.Context, task *Task, code string) CheckR
 	if testSrc == "" {
 		testSrc = compileOnlyTest
 	}
+	program := buildPlaygroundProgram(src, testSrc)
 
-	resp, err := c.playground.Compile(ctx, buildPlaygroundProgram(src, testSrc))
-	if err != nil {
-		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-			return result("Проверка заняла слишком много времени. Возможно, решение зависло — проверь циклы и каналы.")
+	// Singleflight: параллельные одинаковые проверки ждут лидера,
+	// а не ходят в песочницу по отдельности.
+	call, leader := c.flightStart(key)
+	if !leader {
+		select {
+		case <-ctx.Done():
+			return resultStatus(statusUnavailable, "Проверка прервана. Попробуй ещё раз.")
+		case <-call.done:
 		}
-		log.Printf("gost: playground: %v", err)
-		return result("Сервис проверки временно недоступен. Попробуй ещё раз через минуту.")
+		if cached, ok := c.cache.get(key); ok {
+			cached.DurationMS = time.Since(started).Milliseconds()
+			return cached
+		}
+		out := call.result
+		out.DurationMS = time.Since(started).Milliseconds()
+		return out
 	}
 
-	errs := playgroundErrors(resp)
-	out := result(errs...)
-	if len(errs) == 0 {
+	var out CheckResult
+	defer func() { c.flightFinish(key, call, out) }()
+
+	resp, err := c.executor.Compile(ctx, program)
+	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			out = resultStatus(statusUnavailable, "Проверка заняла слишком много времени. Возможно, решение зависло — проверь циклы и каналы.")
+			return out
+		}
+		slog.Warn("executor unavailable", "err", err)
+		out = resultStatus(statusUnavailable, "Сервис проверки временно недоступен. Попробуй ещё раз через минуту.")
+		return out
+	}
+
+	if isPlaygroundTimeout(resp.Errors) {
+		// Под нагрузкой песочница может не уложиться в свой лимит сборки —
+		// это недоступность сервиса, а не неверное решение.
+		out = resultStatus(statusUnavailable, "Сервис проверки перегружен и не успел собрать решение. Попробуй ещё раз через минуту.")
+		return out
+	}
+
+	errs := playgroundErrorsOffset(resp, offset)
+	out = result(errs...)
+	// Кешируем детерминированные исходы: успех и ошибки компиляции.
+	// Падения тестов (в т.ч. конкурентных) специально не кешируем.
+	if len(errs) == 0 || strings.TrimSpace(resp.Errors) != "" {
 		c.cache.put(key, out)
 	}
 	return out

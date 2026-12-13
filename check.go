@@ -93,6 +93,77 @@ type declRef struct {
 	value        ast.Expr
 	explicitType ast.Expr
 	kind         string // var, const, short
+	pkg          bool   // объявление на уровне пакета (не внутри функции)
+}
+
+// findPackageDecl ищет объявление только на уровне пакета: перебор
+// только top-level GenDecl гарантирует, что локальная переменная с тем
+// же именем (в т.ч. внутри функции-литерала) не подменит пакетную.
+func findPackageDecl(file *ast.File, name string) *declRef {
+	for _, d := range file.Decls {
+		gd, ok := d.(*ast.GenDecl)
+		if !ok || (gd.Tok != token.VAR && gd.Tok != token.CONST) {
+			continue
+		}
+		for _, spec := range gd.Specs {
+			vs, ok := spec.(*ast.ValueSpec)
+			if !ok {
+				continue
+			}
+			for i, id := range vs.Names {
+				if id.Name != name {
+					continue
+				}
+				ref := &declRef{ident: id, explicitType: vs.Type, kind: "var", pkg: true}
+				if gd.Tok == token.CONST {
+					ref.kind = "const"
+				}
+				if i < len(vs.Values) {
+					ref.value = vs.Values[i]
+				}
+				return ref
+			}
+		}
+	}
+	return nil
+}
+
+// findShortVarInFunc ищет короткое объявление непосредственно в теле
+// функции funcName, не спускаясь во вложенные функции-литералы.
+func findShortVarInFunc(file *ast.File, funcName, name string) *declRef {
+	fn := findFunc(file, funcName, false)
+	if fn == nil || fn.Body == nil {
+		return nil
+	}
+	var found *declRef
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if found != nil || n == nil {
+			return false
+		}
+		if _, ok := n.(*ast.FuncLit); ok {
+			return false // вложенная анонимная функция — не тело main
+		}
+		as, ok := n.(*ast.AssignStmt)
+		if !ok || as.Tok != token.DEFINE {
+			return true
+		}
+		for i, lhs := range as.Lhs {
+			id, ok := lhs.(*ast.Ident)
+			if !ok || id.Name != name {
+				continue
+			}
+			ref := &declRef{ident: id, kind: "short"}
+			if i < len(as.Rhs) {
+				ref.value = as.Rhs[i]
+			} else if len(as.Rhs) == 1 {
+				ref.value = as.Rhs[0]
+			}
+			found = ref
+			return false
+		}
+		return true
+	})
+	return found
 }
 
 func findDecl(file *ast.File, name string) *declRef {
@@ -288,8 +359,11 @@ func valueEqual(got, want string) bool {
 
 func checkVar(name, typ, value string) checkFn {
 	return func(c *checkCtx) []string {
-		ref := findDecl(c.file, name)
+		ref := findPackageDecl(c.file, name)
 		if ref == nil {
+			if findDecl(c.file, name) != nil {
+				return []string{fmt.Sprintf("`%s` должна быть объявлена на уровне пакета, а не внутри функции.", name)}
+			}
 			return []string{fmt.Sprintf("Не найдена переменная `%s`.", name)}
 		}
 		if ref.kind == "const" {
@@ -309,8 +383,11 @@ func checkVar(name, typ, value string) checkFn {
 
 func checkConst(name, value string) checkFn {
 	return func(c *checkCtx) []string {
-		ref := findDecl(c.file, name)
+		ref := findPackageDecl(c.file, name)
 		if ref == nil {
+			if findDecl(c.file, name) != nil {
+				return []string{fmt.Sprintf("`%s` должна быть объявлена на уровне пакета, а не внутри функции.", name)}
+			}
 			return []string{fmt.Sprintf("Не найдена константа `%s`.", name)}
 		}
 		if ref.kind != "const" {
@@ -326,17 +403,17 @@ func checkConst(name, value string) checkFn {
 
 func checkShortVar(name string, value int) checkFn {
 	return func(c *checkCtx) []string {
-		ref := findDecl(c.file, name)
+		ref := findShortVarInFunc(c.file, "main", name)
 		if ref == nil {
+			if any := findDecl(c.file, name); any != nil {
+				if any.kind != "short" {
+					return []string{fmt.Sprintf("Используй короткое объявление `%s := ...` внутри функции `main`.", name)}
+				}
+				return []string{"Объявление должно находиться непосредственно внутри функции `main`, а не во вложенной функции."}
+			}
 			return []string{fmt.Sprintf("Не найдена переменная `%s`.", name)}
 		}
 		var errs []string
-		if ref.kind != "short" {
-			errs = append(errs, fmt.Sprintf("Используй короткое объявление `%s := ...`.", name))
-		}
-		if fn := enclosingFunc(c.file, c.fset, ref.ident.Pos()); fn != "main" {
-			errs = append(errs, "Объявление должно находиться внутри функции `main`.")
-		}
 		if got := c.declTypeText(ref); !typesEqual(got, "int") {
 			errs = append(errs, fmt.Sprintf("У `%s` тип `%s`, а ожидается `int`.", name, displayType(got)))
 		}
@@ -350,12 +427,12 @@ func checkShortVar(name string, value int) checkFn {
 
 func checkVarExists(name, typ, msg string) checkFn {
 	return func(c *checkCtx) []string {
-		ref := findDecl(c.file, name)
+		ref := findPackageDecl(c.file, name)
 		if ref == nil {
+			if findDecl(c.file, name) != nil {
+				return []string{fmt.Sprintf("`%s` должна быть объявлена на уровне пакета, а не внутри функции.", name)}
+			}
 			return []string{msg}
-		}
-		if fn := enclosingFunc(c.file, c.fset, ref.ident.Pos()); fn != "" {
-			return []string{fmt.Sprintf("`%s` должна быть объявлена на уровне пакета, а не внутри функции.", name)}
 		}
 		if got := c.declTypeText(ref); !typesEqual(got, typ) {
 			return []string{fmt.Sprintf("У `%s` тип `%s`, а ожидается `%s`.", name, displayType(got), typ)}
@@ -558,7 +635,7 @@ func checkEmbedded(structName, embedded string) checkFn {
 	return func(c *checkCtx) []string {
 		st := findStruct(c.file, structName)
 		if st == nil {
-			return nil
+			return []string{fmt.Sprintf("Не найдена структура `%s`.", structName)}
 		}
 		for _, f := range st.Fields.List {
 			if len(f.Names) == 0 && typesEqual(exprText(f.Type), embedded) {
@@ -683,7 +760,7 @@ func checkInFunc(name string, pred func(astNode) bool, msg string) checkFn {
 	return func(c *checkCtx) []string {
 		fn := findCallable(c.file, name)
 		if fn == nil || fn.Body == nil {
-			return nil
+			return []string{fmt.Sprintf("Не найдена функция `%s`.", name)}
 		}
 		found := false
 		ast.Inspect(fn.Body, func(n ast.Node) bool {
@@ -717,7 +794,7 @@ func checkMethodCallInFunc(funcName, receiver, method, msg string) checkFn {
 	return func(c *checkCtx) []string {
 		fn := findCallable(c.file, funcName)
 		if fn == nil || fn.Body == nil {
-			return nil
+			return []string{fmt.Sprintf("Не найдена функция `%s`.", funcName)}
 		}
 		found := false
 		ast.Inspect(fn.Body, func(n ast.Node) bool {
@@ -732,8 +809,10 @@ func checkMethodCallInFunc(funcName, receiver, method, msg string) checkFn {
 			if !ok {
 				return true
 			}
-			id, ok := sel.X.(*ast.Ident)
-			if ok && id.Name == receiver && sel.Sel.Name == method {
+			// Получатель может быть как локальной переменной mu, так и
+			// полем c.mu — матчим хвостовой селектор текстового выражения.
+			recvText := exprText(sel.X)
+			if (recvText == receiver || strings.HasSuffix(recvText, "."+receiver)) && sel.Sel.Name == method {
 				found = true
 				return false
 			}
@@ -808,6 +887,13 @@ func checkCall(pkg, fnName, msg string) checkFn {
 			}
 			id, ok := sel.X.(*ast.Ident)
 			if ok && id.Name == pkg && sel.Sel.Name == fnName {
+				// Локальная переменная с именем пакета — не вызов пакета:
+				// если types.Info знает объект и это не *types.PkgName, пропускаем.
+				if obj := c.info.Uses[id]; obj != nil {
+					if _, isPkg := obj.(*types.PkgName); !isPkg {
+						return true
+					}
+				}
 				found = true
 				return false
 			}
@@ -833,6 +919,12 @@ func checkBuiltinCall(name, msg string) checkFn {
 			}
 			id, ok := call.Fun.(*ast.Ident)
 			if ok && id.Name == name {
+				// Пользовательская функция с именем builtin не засчитывается.
+				if obj := c.info.Uses[id]; obj != nil {
+					if _, isBuiltin := obj.(*types.Builtin); !isBuiltin {
+						return true
+					}
+				}
 				found = true
 				return false
 			}
@@ -849,7 +941,7 @@ func checkRecursion(fnName string) checkFn {
 	return func(c *checkCtx) []string {
 		fn := findFunc(c.file, fnName, false)
 		if fn == nil || fn.Body == nil {
-			return nil
+			return []string{fmt.Sprintf("Не найдена функция `%s`.", fnName)}
 		}
 		found := false
 		ast.Inspect(fn.Body, func(n ast.Node) bool {
@@ -936,20 +1028,4 @@ func checkFormatW(msg string) checkFn {
 		}
 		return nil
 	}
-}
-
-func enclosingFunc(file *ast.File, fset *token.FileSet, pos token.Pos) string {
-	for _, d := range file.Decls {
-		fn, ok := d.(*ast.FuncDecl)
-		if !ok || fn.Body == nil {
-			continue
-		}
-		start := fset.Position(fn.Body.Pos()).Offset
-		end := fset.Position(fn.Body.End()).Offset
-		p := fset.Position(pos).Offset
-		if p >= start && p <= end {
-			return fn.Name.Name
-		}
-	}
-	return ""
 }

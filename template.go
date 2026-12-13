@@ -62,7 +62,7 @@ func resolveTemplateValue(v any, rnd *rand.Rand) (string, error) {
 		return strings.Join(parts, ", "), nil
 	case map[string]any:
 		if len(x) != 1 {
-			return "", errors.New("директива должна быть объектом с единственным ключом $...")
+			return "", errors.New("директива должна быть объектом с единственным ключом вида $int")
 		}
 		for key, arg := range x {
 			if !strings.HasPrefix(key, "$") {

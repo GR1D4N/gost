@@ -20,6 +20,10 @@ const (
 	defaultMaxSessions      = 1000
 	defaultSessionTTL       = 12 * time.Hour
 	defaultSessionIdleSleep = 5 * time.Minute
+
+	minSessionSecretLen  = 32
+	maxRevokedSessions   = 10000
+	defaultTaskTicketTTL = 24 * time.Hour
 )
 
 var (
@@ -37,6 +41,7 @@ type Session struct {
 	ID        string
 	ClientKey string
 	IP        string
+	Gen       string // поколение сессии: отзыв одного поколения не блокирует следующее
 	CreatedAt time.Time
 	LastSeen  time.Time
 	Idle      bool
@@ -56,10 +61,13 @@ type sessionClaims struct {
 	ID      string `json:"id"`
 	Key     string `json:"key"`
 	IP      string `json:"ip,omitempty"`
+	Gen     string `json:"gen,omitempty"`
 	Created int64  `json:"cat"`
 	Issued  int64  `json:"iat"`
 	Expires int64  `json:"exp"`
 }
+
+func revokedKey(id, gen string) string { return id + "|" + gen }
 
 type seenSession struct {
 	ip      string
@@ -75,9 +83,11 @@ type sessionStore struct {
 	idleSleep time.Duration
 	perIPMax  int
 	max       int
+	ticketTTL time.Duration
 
-	mu   sync.Mutex
-	seen map[string]seenSession
+	mu      sync.Mutex
+	seen    map[string]seenSession
+	revoked map[string]int64 // sessionID -> unix-время отзыва (токены с issued <= этого значения недействительны)
 }
 
 func newSessionStore() *sessionStore {
@@ -89,6 +99,9 @@ func newSessionStore() *sessionStore {
 		// Локальный запуск без Docker: секрет живёт только этот процесс.
 		// Для нескольких instance задайте GOST_SESSION_SECRET.
 		secret = randomSecret()
+	}
+	if len(secret) < minSessionSecretLen {
+		panic("gost: session secret too short: GOST_SESSION_SECRET must be at least 32 characters (e.g. openssl rand -hex 32)")
 	}
 
 	ttl := envDuration("GOST_SESSION_TTL", defaultSessionTTL)
@@ -102,7 +115,9 @@ func newSessionStore() *sessionStore {
 		idleSleep: envDuration("GOST_SESSION_IDLE_SLEEP", defaultSessionIdleSleep),
 		perIPMax:  envInt("GOST_MAX_SESSIONS_PER_IP", defaultMaxSessionsPerIP),
 		max:       envInt("GOST_MAX_SESSIONS", defaultMaxSessions),
+		ticketTTL: defaultTaskTicketTTL,
 		seen:      map[string]seenSession{},
+		revoked:   map[string]int64{},
 	}
 }
 
@@ -121,15 +136,16 @@ func randomSecret() string {
 func (s *sessionStore) create(ip, clientKey, existingID string) (*Session, error) {
 	now := time.Now()
 
-	if existingID != "" {
-		if claims, ok := s.verify(existingID, now); ok && (clientKey == "" || claims.Key == clientKey) {
+	if existingID != "" && clientKey != "" {
+		if claims, ok := s.verify(existingID, now); ok && claims.Key == clientKey {
 			sess := &Session{
 				ID:        claims.ID,
 				ClientKey: claims.Key,
 				IP:        claims.IP,
+				Gen:       claims.Gen,
 				CreatedAt: time.Unix(claims.Created, 0),
 				LastSeen:  now,
-				Token:     s.issue(claims.ID, claims.Key, claims.IP, time.Unix(claims.Created, 0), now),
+				Token:     s.issueWithGen(claims.ID, claims.Key, claims.IP, claims.Gen, time.Unix(claims.Created, 0), now),
 			}
 			s.remember(sess.ID, sess.IP, now)
 			return sess, nil
@@ -148,14 +164,19 @@ func (s *sessionStore) create(ip, clientKey, existingID string) (*Session, error
 	if err := s.admit(ip, id, now); err != nil {
 		return nil, err
 	}
+	gen, err := randomToken(12)
+	if err != nil {
+		return nil, err
+	}
 
 	sess := &Session{
 		ID:        id,
 		ClientKey: clientKey,
 		IP:        ip,
+		Gen:       gen,
 		CreatedAt: now,
 		LastSeen:  now,
-		Token:     s.issue(id, clientKey, ip, now, now),
+		Token:     s.issueWithGen(id, clientKey, ip, gen, now, now),
 	}
 	s.remember(sess.ID, sess.IP, now)
 	return sess, nil
@@ -166,7 +187,7 @@ func (s *sessionStore) refresh(sess *Session) string {
 	now := time.Now()
 	sess.LastSeen = now
 	sess.Idle = false
-	sess.Token = s.issue(sess.ID, sess.ClientKey, sess.IP, sess.CreatedAt, now)
+	sess.Token = s.issueWithGen(sess.ID, sess.ClientKey, sess.IP, sess.Gen, sess.CreatedAt, now)
 	s.remember(sess.ID, sess.IP, now)
 	return sess.Token
 }
@@ -212,7 +233,8 @@ func (s *sessionStore) cleanupLocked(now time.Time) {
 }
 
 func (s *sessionStore) close(id, clientKey string) bool {
-	claims, ok := s.verify(id, time.Now())
+	now := time.Now()
+	claims, ok := s.verify(id, now)
 	if !ok {
 		return false
 	}
@@ -220,9 +242,35 @@ func (s *sessionStore) close(id, clientKey string) bool {
 		return false
 	}
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	delete(s.seen, claims.ID)
-	s.mu.Unlock()
+	if s.revoked == nil {
+		s.revoked = map[string]int64{}
+	}
+	if len(s.revoked) >= maxRevokedSessions {
+		s.cleanupRevokedLocked(now)
+	}
+	s.revoked[revokedKey(claims.ID, claims.Gen)] = now.Unix()
 	return true
+}
+
+func (s *sessionStore) cleanupRevokedLocked(now time.Time) {
+	ttl := int64(s.ttl.Seconds())
+	if ttl <= 0 {
+		ttl = int64(defaultSessionTTL.Seconds())
+	}
+	for sid, revokedAt := range s.revoked {
+		if now.Unix() > revokedAt+ttl {
+			delete(s.revoked, sid)
+		}
+	}
+}
+
+func (s *sessionStore) isRevoked(claims sessionClaims) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	revokedAt, ok := s.revoked[revokedKey(claims.ID, claims.Gen)]
+	return ok && claims.Issued <= revokedAt
 }
 
 func (s *sessionStore) requireSession(r *http.Request) (*Session, error) {
@@ -252,6 +300,7 @@ func (s *sessionStore) requireSession(r *http.Request) (*Session, error) {
 		ID:        claims.ID,
 		ClientKey: claims.Key,
 		IP:        claims.IP,
+		Gen:       claims.Gen,
 		CreatedAt: created,
 		LastSeen:  now,
 		Idle:      idle,
@@ -290,14 +339,81 @@ func (s *sessionStore) verify(token string, now time.Time) (sessionClaims, bool)
 	if claims.Created <= 0 || claims.Issued <= 0 {
 		return sessionClaims{}, false
 	}
+	if s.isRevoked(claims) {
+		return sessionClaims{}, false
+	}
 	return claims, true
 }
 
-func (s *sessionStore) issue(id, clientKey, ip string, created, now time.Time) string {
+// --- подписанные билеты заданий ---
+//
+// Билет привязывает конкретное задание (topic+seed) к сессии: сервер сам
+// выбрал seed при сборке тренировки, и /api/check принимает только задания
+// с валидным билетом. Подделать seed или переиспользовать чужой билет нельзя.
+
+type taskTicketClaims struct {
+	SID   string `json:"sid"`
+	Topic string `json:"topic"`
+	Seed  int64  `json:"seed"`
+	Exp   int64  `json:"exp"`
+}
+
+func (s *sessionStore) ticketTTLOrDefault() time.Duration {
+	if s.ticketTTL > 0 {
+		return s.ticketTTL
+	}
+	return defaultTaskTicketTTL
+}
+
+func (s *sessionStore) signTicket(payload []byte) []byte {
+	mac := hmac.New(sha256.New, s.secret)
+	mac.Write([]byte("gost-task-v1\x00"))
+	mac.Write(payload)
+	return mac.Sum(nil)
+}
+
+func (s *sessionStore) issueTaskTicket(sessionID, topic string, seed int64, now time.Time) string {
+	payload, err := json.Marshal(taskTicketClaims{
+		SID: sessionID, Topic: topic, Seed: seed,
+		Exp: now.Add(s.ticketTTLOrDefault()).Unix(),
+	})
+	if err != nil {
+		panic("gost: cannot encode task ticket: " + err.Error())
+	}
+	return base64.RawURLEncoding.EncodeToString(payload) + "." +
+		base64.RawURLEncoding.EncodeToString(s.signTicket(payload))
+}
+
+func (s *sessionStore) verifyTaskTicket(token, sessionID, topic string, seed int64, now time.Time) bool {
+	dot := strings.LastIndexByte(token, '.')
+	if dot <= 0 || dot == len(token)-1 {
+		return false
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(token[:dot])
+	if err != nil {
+		return false
+	}
+	sig, err := base64.RawURLEncoding.DecodeString(token[dot+1:])
+	if err != nil {
+		return false
+	}
+	if !hmac.Equal(sig, s.signTicket(payload)) {
+		return false
+	}
+	var claims taskTicketClaims
+	if err := json.Unmarshal(payload, &claims); err != nil {
+		return false
+	}
+	return claims.SID == sessionID && claims.Topic == topic && claims.Seed == seed &&
+		claims.Exp > 0 && now.Unix() < claims.Exp
+}
+
+func (s *sessionStore) issueWithGen(id, clientKey, ip, gen string, created, now time.Time) string {
 	claims := sessionClaims{
 		ID:      id,
 		Key:     clientKey,
 		IP:      ip,
+		Gen:     gen,
 		Created: created.Unix(),
 		Issued:  now.Unix(),
 		Expires: now.Add(s.ttl).Unix(),
@@ -366,10 +482,27 @@ func clientIP(r *http.Request, trustProxy bool) string {
 }
 
 func sessionIDFromRequest(r *http.Request) string {
-	if id := r.Header.Get("X-Gost-Session"); id != "" {
-		return strings.TrimSpace(id)
+	// Токен только из заголовка: query-параметр утекает в логи прокси и историю.
+	return strings.TrimSpace(r.Header.Get("X-Gost-Session"))
+}
+
+// rateLimitIP сворачивает IPv6-адрес до /64 для ключей лимитеров: иначе
+// владелец одного /64 обходит per-IP лимиты ротацией адресов.
+func rateLimitIP(ip string) string {
+	parsed := net.ParseIP(ip)
+	if parsed == nil {
+		return ip
 	}
-	return strings.TrimSpace(r.URL.Query().Get("sessionId"))
+	if v4 := parsed.To4(); v4 != nil {
+		return v4.String()
+	}
+	v6 := parsed.To16()
+	if len(v6) != net.IPv6len {
+		return parsed.String()
+	}
+	network := make(net.IP, net.IPv6len)
+	copy(network, v6[:8])
+	return network.String() + "/64"
 }
 
 func clientKeyFromRequest(r *http.Request) string {

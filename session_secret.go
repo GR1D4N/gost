@@ -4,7 +4,11 @@ package main
 //
 //	go build -ldflags "-X main.generatedSessionSecret=<random>"
 //
-// so every instance of one deployment verifies the same anonymous-session
-// tokens. It can be overridden at runtime with GOST_SESSION_SECRET.
-// Local `go run .` / `go build .` leave it empty and use a per-process secret.
+// Dockerfile.vercel does this to generate a per-deployment secret shared by
+// all instances of that deployment (zero-config Vercel deploys).
+// GOST_SESSION_SECRET from the environment always takes precedence over
+// this value (see newSessionStore and the production check in config.go).
+// The generic Dockerfile never sets it, so there production requires the
+// env secret. Local `go run .` leaves it empty and uses a per-process
+// random secret.
 var generatedSessionSecret = ""

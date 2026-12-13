@@ -28,6 +28,7 @@
     pingTimer: null,
     closing: false,
     freeMode: false,
+    draft: "",
   };
 
   const FREE_STARTER = 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("hello, gopher")\n}\n';
@@ -180,6 +181,94 @@
     try {
       store.removeItem(key);
     } catch (e) {}
+  }
+
+  const TRAINING_STORAGE_KEY = "gost.training.v2";
+  let saveDraftTimer = null;
+
+  // Снапшот тренировки: перезагрузка страницы больше не теряет прогресс
+  // и черновик кода. Билеты заданий внутри заданий привязаны к сессии,
+  // а её ID детерминирован (clientKey + IP), поэтому после перезагрузки
+  // сессия пересоздаётся с тем же ID и билеты остаются валидны.
+  function saveTrainingState() {
+    try {
+      if (!state.tasks.length || state.finished || state.freeMode) return;
+      const snap = {
+        v: 2,
+        topic: state.topic,
+        size: state.size,
+        infinite: state.infinite,
+        tasks: state.tasks,
+        index: state.index,
+        results: state.results,
+        totalChecks: state.totalChecks,
+        attempts: state.attempts,
+        failedChecks: state.failedChecks,
+        elapsedMs: Math.max(0, performance.now() - state.taskStart),
+        draft: editor ? editor.getValue() : state.draft || "",
+        savedAt: Date.now(),
+      };
+      window.localStorage.setItem(TRAINING_STORAGE_KEY, JSON.stringify(snap));
+    } catch (e) {}
+  }
+
+  function clearTrainingState() {
+    try {
+      window.localStorage.removeItem(TRAINING_STORAGE_KEY);
+    } catch (e) {}
+  }
+
+  function loadTrainingSnapshot() {
+    try {
+      const raw = window.localStorage.getItem(TRAINING_STORAGE_KEY);
+      if (!raw) return null;
+      const snap = JSON.parse(raw);
+      if (!snap || snap.v !== 2 || !Array.isArray(snap.tasks) || !snap.tasks.length) return null;
+      if (Date.now() - (snap.savedAt || 0) > 24 * 3600 * 1000) return null;
+      return snap;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function restoreTrainingState() {
+    const snap = loadTrainingSnapshot();
+    if (!snap) return false;
+    if (!state.topics.some((t) => t.id === snap.topic)) {
+      clearTrainingState();
+      return false;
+    }
+    state.topic = snap.topic;
+    state.size = snap.size || 10;
+    state.infinite = !!snap.infinite;
+    state.tasks = snap.tasks;
+    state.index = Math.min(snap.index || 0, snap.tasks.length - 1);
+    state.results = Array.isArray(snap.results) ? snap.results : [];
+    state.totalChecks = snap.totalChecks || 0;
+    state.finished = false;
+    state.freeMode = false;
+    state.solved = false;
+    state.checking = false;
+    state.sessionStart = performance.now() - (snap.elapsedMs || 0);
+
+    els.screens.train.classList.remove("free-mode");
+    els.runBtn.classList.add("hidden");
+    showScreen("train");
+    els.trainMeta.classList.remove("hidden");
+    els.trainMeta.classList.toggle("infinite", state.infinite);
+    els.timerPill.classList.remove("hidden");
+    els.finishBtn.classList.remove("hidden");
+    els.finishBtn.textContent = state.infinite ? "Завершить" : "Закончить тренировку";
+    els.progress.classList.toggle("hidden", state.infinite);
+    hideTopNote();
+
+    await loadTask(state.index, {
+      restoreElapsedMs: snap.elapsedMs || 0,
+      draft: typeof snap.draft === "string" ? snap.draft : "",
+      attempts: snap.attempts || 0,
+      failedChecks: snap.failedChecks || 0,
+    });
+    return true;
   }
 
   function randomClientKey() {
@@ -411,6 +500,7 @@
   // ---------- free editor ----------
 
   function enterFreeMode() {
+    clearTrainingState();
     stopTimer();
     state.freeMode = true;
     state.finished = false;
@@ -478,13 +568,14 @@
 
   function showRunResult(data) {
     const ok = !!data.ok;
+    const unavailable = data.status === "unavailable";
     els.feedback.className = "feedback " + (ok ? "success" : "error");
 
     let html =
       '<div class="feedback-title"><span aria-hidden="true">' +
       (ok ? "✓" : "!") +
       "</span><span>" +
-      (ok ? "Программа выполнилась" : "Ошибка выполнения") +
+      (ok ? "Программа выполнилась" : unavailable ? "Сервис запуска недоступен" : "Ошибка выполнения") +
       "</span></div>";
 
     const output = String(data.output || "");
@@ -549,7 +640,8 @@
     els.taskDiff.title = "Сложность: " + level + " из 3";
   }
 
-  async function loadTask(index) {
+  async function loadTask(index, opts) {
+    opts = opts || {};
     if (index >= state.tasks.length) {
       if (state.infinite) {
         let appended = false;
@@ -573,8 +665,8 @@
     state.current = state.tasks[index];
     state.solved = false;
     state.checking = false;
-    state.attempts = 0;
-    state.failedChecks = 0;
+    state.attempts = opts.attempts || 0;
+    state.failedChecks = opts.failedChecks || 0;
 
     const task = state.current;
     const topic = selectedTopic();
@@ -600,10 +692,15 @@
     els.nextBtn.classList.add("hidden");
 
     editor.setReadOnly(false);
-    editor.setValue(task.starter || "package main\n\n");
+    editor.setValue(typeof opts.draft === "string" && opts.draft ? opts.draft : task.starter || "package main\n\n");
     editor.focus();
     startTimer();
+    if (opts.restoreElapsedMs) {
+      state.taskStart = performance.now() - opts.restoreElapsedMs;
+      els.timerValue.textContent = formatClock(opts.restoreElapsedMs);
+    }
     updateProgress();
+    saveTrainingState();
   }
 
   function currentElapsed() {
@@ -661,6 +758,7 @@
         body: JSON.stringify({
           topic: state.current.topic,
           seed: state.current.seed,
+          ticket: state.current.ticket || "",
           code: code,
         }),
       });
@@ -694,6 +792,18 @@
         els.skipBtn.classList.add("hidden");
         els.nextBtn.classList.remove("hidden");
         els.nextBtn.focus();
+      } else if (data.status === "unavailable") {
+        // Сбой инфраструктуры — не ошибка студента: не штрафуем попытку.
+        state.totalChecks = Math.max(0, state.totalChecks - 1);
+        state.attempts = Math.max(0, state.attempts - 1);
+        const errors = Array.isArray(data.errors) && data.errors.length ? data.errors : ["Сервис проверки временно недоступен. Попробуй ещё раз через минуту."];
+        showFeedback("error", "Сервис проверки недоступен", errors, "Это не ошибка решения — попытка не засчитана.");
+        els.checkBtn.disabled = false;
+        els.checkBtn.textContent = "Повторить проверку";
+        els.skipBtn.disabled = false;
+        editor.setReadOnly(false);
+        editor.focus();
+        saveTrainingState();
       } else {
         state.failedChecks += 1;
         const errors = Array.isArray(data.errors) && data.errors.length ? data.errors : ["Проверка не прошла."];
@@ -703,6 +813,7 @@
         els.skipBtn.disabled = false;
         editor.setReadOnly(false);
         editor.focus();
+        saveTrainingState();
       }
     } catch (err) {
       showFeedback("error", "Ошибка проверки", [err.message]);
@@ -808,6 +919,7 @@
   function finishSession(early) {
     if (state.finished) return;
     state.finished = true;
+    clearTrainingState();
     state.endedEarly = !!early;
     stopTimer();
 
@@ -964,6 +1076,7 @@
   }
 
   function showStart() {
+    clearTrainingState();
     stopTimer();
     state.finished = true;
     state.freeMode = false;
@@ -1133,6 +1246,11 @@
       textarea: els.code,
       highlight: els.highlight,
       gutter: els.gutterInner,
+      onChange: (value) => {
+        state.draft = value;
+        if (saveDraftTimer) clearTimeout(saveDraftTimer);
+        saveDraftTimer = setTimeout(saveTrainingState, 300);
+      },
       onCursor: (line, col) => {
         els.cursorPos.textContent = "Ln " + line + ", Col " + col;
       },
@@ -1159,6 +1277,7 @@
       if (!state.topics.length) throw new Error("пустой список тем");
       renderTopics();
       updateSummary();
+      await restoreTrainingState();
     } catch (err) {
       toast("Не удалось загрузить темы: " + err.message);
     }

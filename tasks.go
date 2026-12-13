@@ -11,7 +11,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
-	"log"
+	"log/slog"
 	"math/rand"
 	"path"
 	"sort"
@@ -64,6 +64,7 @@ type Task struct {
 	Requirements []string `json:"requirements"`
 	Starter      string   `json:"starter"`
 	Difficulty   int      `json:"difficulty"`
+	Ticket       string   `json:"ticket,omitempty"` // подписан сервером при выдаче задания
 
 	id          string
 	testSrc     string
@@ -451,7 +452,7 @@ func (r *Registry) genTask(topic string, seed int64) *Task {
 	tmpl := templates[rnd.Intn(len(templates))]
 	task, err := r.renderTask(tmpl, seed, rnd)
 	if err != nil {
-		log.Printf("gost: %s/%s: %v", topic, tmpl.id, err)
+		slog.Error("task render failed", "topic", topic, "template", tmpl.id, "err", err)
 		return nil
 	}
 	return task
