@@ -1,0 +1,18 @@
+{
+  "difficulty": 3,
+  "prompt": "Оцени временную сложность генерации всех подмножеств среза `nums` длины `n` через битовые маски.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func Subsets(nums []int) [][]int {\n\tn := len(nums)\n\tres := make([][]int, 0, 1<<n)\n\tfor mask := 0; mask < 1<<n; mask++ {\n\t\tsubset := make([]int, 0, n)\n\t\tfor i := 0; i < n; i++ {\n\t\t\tif mask&(1<<i) != 0 {\n\t\t\t\tsubset = append(subset, nums[i])\n\t\t\t}\n\t\t}\n\t\tres = append(res, subset)\n\t}\n\treturn res\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n * 2^n)",
+    "O(n·2^n)",
+    "O(n2^n)"
+  ],
+  "explanation": "Перебираются 2^n масок, для каждой проверяются n битов."
+}

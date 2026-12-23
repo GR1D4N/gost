@@ -1,0 +1,16 @@
+{
+  "difficulty": 1,
+  "prompt": "Оцени временную сложность проверки строки `s` длины `n` на палиндром.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func IsPalindrome(s string) bool {\n\tr := []rune(s)\n\tfor i, j := 0, len(r)-1; i < j; i, j = i+1, j-1 {\n\t\tif r[i] != r[j] {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n)"
+  ],
+  "explanation": "Строка преобразуется в руны за O(n), а затем сравниваются пары символов с концов."
+}

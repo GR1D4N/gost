@@ -1,0 +1,16 @@
+{
+  "difficulty": 3,
+  "prompt": "Оцени временную сложность решета Эратосфена для поиска простых чисел до `n`.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func Sieve(n int) []bool {\n\tisPrime := make([]bool, n+1)\n\tfor i := 2; i <= n; i++ {\n\t\tisPrime[i] = true\n\t}\n\tfor p := 2; p*p <= n; p++ {\n\t\tif isPrime[p] {\n\t\t\tfor m := p * p; m <= n; m += p {\n\t\t\t\tisPrime[m] = false\n\t\t\t}\n\t\t}\n\t}\n\treturn isPrime\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n log log n)"
+  ],
+  "explanation": "Суммарно для каждого простого p вычёркивается n/p чисел; сумма по простым до n даёт O(n log log n)."
+}

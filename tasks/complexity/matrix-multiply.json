@@ -1,0 +1,17 @@
+{
+  "difficulty": 3,
+  "prompt": "Оцени временную сложность умножения двух квадратных матриц размера `n × n`.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func Multiply(a, b [][]int) [][]int {\n\tn := len(a)\n\tc := make([][]int, n)\n\tfor i := range c {\n\t\tc[i] = make([]int, n)\n\t\tfor j := 0; j < n; j++ {\n\t\t\tfor k := 0; k < n; k++ {\n\t\t\t\tc[i][j] += a[i][k] * b[k][j]\n\t\t\t}\n\t\t}\n\t}\n\treturn c\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n^3)",
+    "O(n³)"
+  ],
+  "explanation": "Три вложенных цикла по n элементов выполняют n³ умножений."
+}

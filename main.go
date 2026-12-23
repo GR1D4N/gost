@@ -27,7 +27,9 @@ var staticFiles embed.FS
 type checkRequest struct {
 	Topic     string `json:"topic"`
 	Seed      int64  `json:"seed"`
-	Code      string `json:"code"`
+	Code      string `json:"code,omitempty"`
+	Answer    string `json:"answer,omitempty"`
+	Selected  []int  `json:"selected,omitempty"`
 	Ticket    string `json:"ticket"`
 	SessionID string `json:"sessionId,omitempty"`
 }
@@ -381,29 +383,40 @@ func (s *Server) handleCheck(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "слишком большой код"})
 		return
 	}
+	if len(req.Answer) > maxTextAnswerBytes || len(req.Selected) > 64 {
+		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "слишком большой ответ"})
+		return
+	}
 	if !s.sessions.verifyTaskTicket(req.Ticket, sess.ID, req.Topic, req.Seed, time.Now()) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "недействительный билет задания: начни тренировку заново"})
 		return
 	}
 
-	// One compiler job per anonymous session + global concurrency limit.
+	// One check per anonymous session; глобальный слот компилятора нужен
+	// только code-заданиям — quiz/text проверяются локально.
 	if !s.sessChecks.acquire(sess.ID) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "проверка уже выполняется"})
 		return
 	}
 	defer s.sessChecks.release(sess.ID)
 
-	if !acquireSemWait(s.checkSem, r.Context(), s.checkQueueTimeout) {
-		w.Header().Set("Retry-After", "2")
-		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "сервер занят, попробуй ещё раз"})
-		return
+	if s.registry.taskKind(req.Topic, req.Seed) == taskTypeCode {
+		if !acquireSemWait(s.checkSem, r.Context(), s.checkQueueTimeout) {
+			w.Header().Set("Retry-After", "2")
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "сервер занят, попробуй ещё раз"})
+			return
+		}
+		defer releaseSem(s.checkSem)
 	}
-	defer releaseSem(s.checkSem)
 
 	ctx, cancel := context.WithTimeout(r.Context(), s.maxCheckTime)
 	defer cancel()
 
-	result := s.checker.Check(ctx, req.Topic, req.Seed, req.Code)
+	result := s.checker.CheckAnswer(ctx, req.Topic, req.Seed, answerInput{
+		Code:     req.Code,
+		Answer:   req.Answer,
+		Selected: req.Selected,
+	})
 	writeJSON(w, http.StatusOK, result)
 }
 

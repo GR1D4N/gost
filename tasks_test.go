@@ -20,8 +20,8 @@ func mustRegistry(t *testing.T) *Registry {
 func TestEmbeddedRegistryLoads(t *testing.T) {
 	reg := mustRegistry(t)
 
-	if got := len(reg.Topics()); got < 12 {
-		t.Fatalf("разделов: %d, ожидалось не меньше 12", got)
+	if got := len(reg.Topics()); got < 13 {
+		t.Fatalf("разделов: %d, ожидалось не меньше 13", got)
 	}
 	if !reg.ValidTopic("mixed") {
 		t.Fatal("режим mixed должен существовать")
@@ -29,8 +29,8 @@ func TestEmbeddedRegistryLoads(t *testing.T) {
 	if reg.ValidTopic("nope") {
 		t.Fatal("неизвестный раздел не должен считаться валидным")
 	}
-	if got := reg.taskCount(); got < 129 {
-		t.Fatalf("заданий: %d, ожидалось не меньше 129", got)
+	if got := reg.taskCount(); got < 159 {
+		t.Fatalf("заданий: %d, ожидалось не меньше 159", got)
 	}
 
 	for _, topic := range reg.Topics() {
@@ -54,8 +54,21 @@ func TestEveryTemplateIsReady(t *testing.T) {
 			if len(tmpl.requirements) == 0 {
 				t.Fatalf("%s/%s: пустые requirements", topic, tmpl.id)
 			}
-			if len(tmpl.checks) == 0 {
-				t.Fatalf("%s/%s: нет проверок", topic, tmpl.id)
+			switch tmpl.kind {
+			case taskTypeCode:
+				if len(tmpl.checks) == 0 {
+					t.Fatalf("%s/%s: нет проверок", topic, tmpl.id)
+				}
+			case taskTypeQuiz:
+				if len(tmpl.options) < 2 || len(tmpl.correct) == 0 {
+					t.Fatalf("%s/%s: некорректный quiz", topic, tmpl.id)
+				}
+			case taskTypeText:
+				if len(tmpl.answers) == 0 {
+					t.Fatalf("%s/%s: нет допустимых ответов", topic, tmpl.id)
+				}
+			default:
+				t.Fatalf("%s/%s: неизвестный тип %q", topic, tmpl.id, tmpl.kind)
 			}
 			if tmpl.difficulty < 1 || tmpl.difficulty > 5 {
 				t.Fatalf("%s/%s: difficulty=%d", topic, tmpl.id, tmpl.difficulty)
@@ -71,6 +84,9 @@ func TestEveryTemplateIsReady(t *testing.T) {
 				}
 				rendered, err := renderTemplate(tmpl, subs)
 				if err != nil {
+					t.Fatalf("%s/%s values[%d]: %v", topic, tmpl.id, i, err)
+				}
+				if err := validateRenderedTemplate(tmpl.kind, rendered, tmpl.correct, tmpl.formatRE); err != nil {
 					t.Fatalf("%s/%s values[%d]: %v", topic, tmpl.id, i, err)
 				}
 				if _, err := compileChecks(rendered.checks); err != nil {

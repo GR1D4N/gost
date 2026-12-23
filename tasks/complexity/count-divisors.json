@@ -1,0 +1,18 @@
+{
+  "difficulty": 1,
+  "prompt": "Оцени временную сложность подсчёта количества делителей числа `n`.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func CountDivisors(n int) int {\n\tcount := 0\n\tfor i := 1; i*i <= n; i++ {\n\t\tif n%i == 0 {\n\t\t\tcount++\n\t\t\tif i != n/i {\n\t\t\t\tcount++\n\t\t\t}\n\t\t}\n\t}\n\treturn count\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(sqrt(n))",
+    "O(√n)",
+    "O(n^(1/2))"
+  ],
+  "explanation": "Цикл перебирает делители только до sqrt(n), поэтому число итераций O(sqrt(n))."
+}

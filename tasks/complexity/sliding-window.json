@@ -1,0 +1,16 @@
+{
+  "difficulty": 2,
+  "prompt": "Оцени временную сложность поиска максимальной суммы окна длины `k` в срезе `a` длины `n`.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func MaxWindowSum(a []int, k int) int {\n\tsum := 0\n\tfor i := 0; i < k; i++ {\n\t\tsum += a[i]\n\t}\n\tbest := sum\n\tfor i := k; i < len(a); i++ {\n\t\tsum += a[i] - a[i-k]\n\t\tif sum > best {\n\t\t\tbest = sum\n\t\t}\n\t}\n\treturn best\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n)"
+  ],
+  "explanation": "Скользящее окно обновляется за O(1) на каждый сдвиг; каждый элемент добавляется и удаляется не более одного раза."
+}

@@ -1,0 +1,16 @@
+{
+  "difficulty": 3,
+  "prompt": "Оцени временную сложность сортировки слиянием среза `a` длины `n`.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func MergeSort(a []int) []int {\n\tif len(a) <= 1 {\n\t\treturn a\n\t}\n\tmid := len(a) / 2\n\tleft := MergeSort(a[:mid])\n\tright := MergeSort(a[mid:])\n\treturn merge(left, right)\n}\n\nfunc merge(a, b []int) []int {\n\tres := make([]int, 0, len(a)+len(b))\n\ti, j := 0, 0\n\tfor i < len(a) && j < len(b) {\n\t\tif a[i] <= b[j] {\n\t\t\tres = append(res, a[i])\n\t\t\ti++\n\t\t} else {\n\t\t\tres = append(res, b[j])\n\t\t\tj++\n\t\t}\n\t}\n\tres = append(res, a[i:]...)\n\tres = append(res, b[j:]...)\n\treturn res\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n log n)"
+  ],
+  "explanation": "Рекурсия имеет log n уровней, а слияние на каждом уровне суммарно обрабатывает n элементов."
+}

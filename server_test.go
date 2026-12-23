@@ -57,7 +57,7 @@ func TestServerHealthReadyAndTicketFlow(t *testing.T) {
 	defer ts.Close()
 
 	code, body := doReq(t, http.MethodGet, ts.URL+"/healthz", nil, nil)
-	if code != http.StatusOK || !strings.Contains(string(body), `"version":"2.1.0"`) {
+	if code != http.StatusOK || !strings.Contains(string(body), `"version":"2.2.0"`) {
 		t.Fatalf("healthz: %d %s", code, body)
 	}
 	code, _ = doReq(t, http.MethodGet, ts.URL+"/readyz", nil, nil)

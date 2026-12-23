@@ -1,0 +1,16 @@
+{
+  "difficulty": 1,
+  "prompt": "Оцени временную сложность бинарного поиска `target` в отсортированном срезе `a` длины `n`.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func BinarySearch(a []int, target int) int {\n\tlo, hi := 0, len(a)-1\n\tfor lo <= hi {\n\t\tmid := lo + (hi-lo)/2\n\t\tswitch {\n\t\tcase a[mid] == target:\n\t\t\treturn mid\n\t\tcase a[mid] < target:\n\t\t\tlo = mid + 1\n\t\tdefault:\n\t\t\thi = mid - 1\n\t\t}\n\t}\n\treturn -1\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(log n)"
+  ],
+  "explanation": "На каждой итерации длина рассматриваемого отрезка уменьшается примерно вдвое, поэтому итераций O(log n)."
+}

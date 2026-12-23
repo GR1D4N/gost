@@ -1,0 +1,16 @@
+{
+  "difficulty": 2,
+  "prompt": "Оцени временную сложность быстрого возведения в степень `Pow(base, exp)` по показателю `n = exp`.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func Pow(base, exp int) int {\n\tresult := 1\n\tfor exp > 0 {\n\t\tif exp&1 == 1 {\n\t\t\tresult *= base\n\t\t}\n\t\tbase *= base\n\t\texp >>= 1\n\t}\n\treturn result\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(log n)"
+  ],
+  "explanation": "На каждой итерации показатель степени уменьшается вдвое сдвигом вправо."
+}

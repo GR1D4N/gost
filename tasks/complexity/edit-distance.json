@@ -1,0 +1,17 @@
+{
+  "difficulty": 3,
+  "prompt": "Оцени временную сложность вычисления расстояния редактирования двух строк длины `n` через таблицу DP `n × n`.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func EditDistance(a, b string) int {\n\tn, m := len(a), len(b)\n\tdp := make([][]int, n+1)\n\tfor i := range dp {\n\t\tdp[i] = make([]int, m+1)\n\t\tdp[i][0] = i\n\t}\n\tfor j := 0; j <= m; j++ {\n\t\tdp[0][j] = j\n\t}\n\tfor i := 1; i <= n; i++ {\n\t\tfor j := 1; j <= m; j++ {\n\t\t\tcost := 1\n\t\t\tif a[i-1] == b[j-1] {\n\t\t\t\tcost = 0\n\t\t\t}\n\t\t\tdp[i][j] = min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1]+cost)\n\t\t}\n\t}\n\treturn dp[n][m]\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n^2)",
+    "O(n²)"
+  ],
+  "explanation": "Заполняется таблица размера (n+1)×(n+1), каждая ячейка считается за O(1)."
+}

@@ -1,0 +1,16 @@
+{
+  "difficulty": 1,
+  "prompt": "Оцени временную сложность итеративного вычисления числа Фибоначчи `Fib(n)`.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func Fib(n int) int {\n\tif n <= 1 {\n\t\treturn n\n\t}\n\tprev, cur := 0, 1\n\tfor i := 2; i <= n; i++ {\n\t\tprev, cur = cur, prev+cur\n\t}\n\treturn cur\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n)"
+  ],
+  "explanation": "Цикл выполняется n-1 раз и хранит только два предыдущих значения."
+}

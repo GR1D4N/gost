@@ -1,0 +1,16 @@
+{
+  "difficulty": 2,
+  "prompt": "Оцени ожидаемую (среднюю) временную сложность поиска самого частого элемента в срезе `nums` длины `n`; операции с `map` в среднем O(1).",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func MostFrequent(nums []int) int {\n\tcounts := make(map[int]int)\n\tbest, bestCount := 0, 0\n\tfor _, v := range nums {\n\t\tcounts[v]++\n\t\tif counts[v] > bestCount {\n\t\t\tbest, bestCount = v, counts[v]\n\t\t}\n\t}\n\treturn best\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n)"
+  ],
+  "explanation": "Один проход по n элементам и O(1) в среднем на обращение к хеш-таблице."
+}

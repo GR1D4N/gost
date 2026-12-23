@@ -1,0 +1,18 @@
+{
+  "difficulty": 3,
+  "prompt": "Оцени дополнительную память (пространственную сложность) генерации всех подмножеств среза `nums` длины `n` с учётом памяти на хранение результата.",
+  "requirements": [
+    "Оцени дополнительную память алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(1)`."
+  ],
+  "snippet": "func Subsets(nums []int) [][]int {\n\tres := [][]int{{}}\n\tfor _, value := range nums {\n\t\tsize := len(res)\n\t\tfor i := 0; i < size; i++ {\n\t\t\tnext := append([]int(nil), res[i]...)\n\t\t\tnext = append(next, value)\n\t\t\tres = append(res, next)\n\t\t}\n\t}\n\treturn res\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(1)`.",
+  "answers": [
+    "O(n * 2^n)",
+    "O(n·2^n)",
+    "O(n2^n)"
+  ],
+  "explanation": "Хранятся 2^n подмножеств, суммарная длина которых в среднем составляет n/2 на подмножество, поэтому O(n·2^n) памяти."
+}

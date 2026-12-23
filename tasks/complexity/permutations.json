@@ -1,0 +1,17 @@
+{
+  "difficulty": 4,
+  "prompt": "Оцени временную сложность генерации всех перестановок среза `a` длины `n` с помощью backtracking и копирования результата.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func Permute(a []int) [][]int {\n\tvar res [][]int\n\tused := make([]bool, len(a))\n\tcur := make([]int, 0, len(a))\n\tvar backtrack func()\n\tbacktrack = func() {\n\t\tif len(cur) == len(a) {\n\t\t\tcp := append([]int(nil), cur...)\n\t\t\tres = append(res, cp)\n\t\t\treturn\n\t\t}\n\t\tfor i, v := range a {\n\t\t\tif used[i] {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tused[i] = true\n\t\t\tcur = append(cur, v)\n\t\t\tbacktrack()\n\t\t\tcur = cur[:len(cur)-1]\n\t\t\tused[i] = false\n\t\t}\n\t}\n\tbacktrack()\n\treturn res\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n * n!)",
+    "O(n·n!)"
+  ],
+  "explanation": "Всего n! перестановок, и для каждой создаётся копия длины n; работу рекурсии можно оценить как O(n·n!)."
+}

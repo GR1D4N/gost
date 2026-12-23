@@ -22,11 +22,21 @@ const (
 )
 
 type CheckResult struct {
-	OK         bool     `json:"ok"`
-	Status     string   `json:"status,omitempty"`
-	Errors     []string `json:"errors,omitempty"`
-	DurationMS int64    `json:"durationMs"`
+	OK          bool     `json:"ok"`
+	Status      string   `json:"status,omitempty"`
+	Errors      []string `json:"errors,omitempty"`
+	Explanation string   `json:"explanation,omitempty"`
+	DurationMS  int64    `json:"durationMs"`
 }
+
+// answerInput — ответ студента в формате конкретного типа задания.
+type answerInput struct {
+	Code     string
+	Answer   string
+	Selected []int
+}
+
+const maxTextAnswerBytes = 4096
 
 // RunResult — результат свободного запуска кода из редактора.
 type RunResult struct {
@@ -110,8 +120,13 @@ func (c *checker) flightFinish(key string, call *inflightCall, result CheckResul
 	close(call.done)
 }
 
-// Check — единая точка проверки ответа.
+// Check — проверка кодового ответа (совместимость с прежним API).
 func (c *checker) Check(ctx context.Context, topic string, seed int64, code string) CheckResult {
+	return c.CheckAnswer(ctx, topic, seed, answerInput{Code: code})
+}
+
+// CheckAnswer — единая точка проверки ответа любого типа задания.
+func (c *checker) CheckAnswer(ctx context.Context, topic string, seed int64, in answerInput) CheckResult {
 	task := c.registry.genTask(topic, seed)
 	if task == nil {
 		return CheckResult{
@@ -120,7 +135,7 @@ func (c *checker) Check(ctx context.Context, topic string, seed int64, code stri
 			Errors: []string{"Задание не найдено. Начни тренировку заново."},
 		}
 	}
-	return c.checkTask(ctx, task, code)
+	return c.checkTaskInput(ctx, task, in)
 }
 
 // Run компилирует и запускает свободный код без проверок задания.
@@ -197,6 +212,101 @@ func programOutput(resp *playResponse) string {
 }
 
 func (c *checker) checkTask(ctx context.Context, task *Task, code string) CheckResult {
+	return c.checkTaskInput(ctx, task, answerInput{Code: code})
+}
+
+func checkQuizTask(task *Task, selected []int) CheckResult {
+	started := time.Now()
+	result := func(explanation string, errs ...string) CheckResult {
+		errs = finishErrors(errs)
+		status := statusPassed
+		if len(errs) > 0 {
+			status = statusFailed
+		}
+		return CheckResult{
+			OK:          len(errs) == 0,
+			Status:      status,
+			Errors:      errs,
+			Explanation: explanation,
+			DurationMS:  time.Since(started).Milliseconds(),
+		}
+	}
+
+	if len(selected) == 0 {
+		return result("", "Выбери вариант ответа.")
+	}
+	if !task.Multiple && len(selected) != 1 {
+		return result("", "Выбери ровно один вариант ответа.")
+	}
+	if len(selected) > len(task.Options) {
+		return result("", "Некорректный выбор варианта.")
+	}
+	chosen := make([]bool, len(task.Options))
+	for _, idx := range selected {
+		if idx < 0 || idx >= len(task.Options) {
+			return result("", "Некорректный выбор варианта.")
+		}
+		if chosen[idx] {
+			return result("", "Один и тот же вариант выбран несколько раз.")
+		}
+		chosen[idx] = true
+	}
+	if len(selected) != len(task.correct) {
+		return result("", "Неверный ответ. Попробуй ещё раз.")
+	}
+	for _, idx := range task.correct {
+		if idx < 0 || idx >= len(chosen) || !chosen[idx] {
+			return result("", "Неверный ответ. Попробуй ещё раз.")
+		}
+	}
+	return result(task.explanation)
+}
+
+func checkTextTask(task *Task, answer string) CheckResult {
+	started := time.Now()
+	result := func(explanation string, errs ...string) CheckResult {
+		errs = finishErrors(errs)
+		status := statusPassed
+		if len(errs) > 0 {
+			status = statusFailed
+		}
+		return CheckResult{
+			OK:          len(errs) == 0,
+			Status:      status,
+			Errors:      errs,
+			Explanation: explanation,
+			DurationMS:  time.Since(started).Milliseconds(),
+		}
+	}
+
+	answer = strings.TrimSpace(answer)
+	if answer == "" {
+		return result("", "Поле с ответом пустое — напиши ответ.")
+	}
+	if len(answer) > maxTextAnswerBytes {
+		return result("", "Ответ слишком длинный.")
+	}
+	candidate := formatTextAnswerCandidate(answer)
+	if task.formatRE != nil && !task.formatRE.MatchString(candidate) {
+		return result("", task.formatMessage)
+	}
+	got := normalizeTextAnswer(answer)
+	for _, want := range task.answers {
+		if got == normalizeTextAnswer(want) {
+			return result(task.explanation)
+		}
+	}
+	return result("", "Неверный ответ. Попробуй ещё раз.")
+}
+
+func (c *checker) checkTaskInput(ctx context.Context, task *Task, in answerInput) CheckResult {
+	switch task.Type {
+	case taskTypeQuiz:
+		return checkQuizTask(task, in.Selected)
+	case taskTypeText:
+		return checkTextTask(task, in.Answer)
+	}
+	code := in.Code
 	started := time.Now()
 	result := func(errs ...string) CheckResult {
 		errs = finishErrors(errs)

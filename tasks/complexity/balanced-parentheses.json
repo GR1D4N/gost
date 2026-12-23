@@ -1,0 +1,16 @@
+{
+  "difficulty": 2,
+  "prompt": "Оцени временную сложность проверки правильности скобочной последовательности `s` длины `n` со стеком.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func IsBalanced(s string) bool {\n\tstack := make([]rune, 0, len(s))\n\tpairs := map[rune]rune{')': '(', ']': '[', '}': '{'}\n\tfor _, ch := range s {\n\t\tif ch == '(' || ch == '[' || ch == '{' {\n\t\t\tstack = append(stack, ch)\n\t\t\tcontinue\n\t\t}\n\t\topen, ok := pairs[ch]\n\t\tif !ok {\n\t\t\tcontinue\n\t\t}\n\t\tif len(stack) == 0 || stack[len(stack)-1] != open {\n\t\t\treturn false\n\t\t}\n\t\tstack = stack[:len(stack)-1]\n\t}\n\treturn len(stack) == 0\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n)"
+  ],
+  "explanation": "Каждый символ строки обрабатывается один раз, а операции со стеком выполняются за O(1)."
+}

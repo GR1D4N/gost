@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"math/rand"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -33,16 +34,25 @@ const (
 	// директории для него нет: задания каждый раз берутся из случайных
 	// разделов во время сборки сессии.
 	mixedTopicID = "mixed"
+
+	// Типы разделов и заданий. code — обычные задания с кодом (по умолчанию),
+	// quiz — вопрос с вариантами ответа, text — свободный ответ.
+	taskTypeCode   = "code"
+	taskTypeQuiz   = "quiz"
+	taskTypeText   = "text"
+	topicTypeMixed = "mixed"
 )
 
 type checkFn func(*checkCtx) []string
 
 // Topic — раздел тренировки. ID совпадает с именем директории в tasks/.
+// Type задаёт формат заданий раздела: code, quiz или text.
 type Topic struct {
 	ID          string `json:"id"`
 	Title       string `json:"title"`
 	Tag         string `json:"tag"`
 	Description string `json:"description"`
+	Type        string `json:"type"`
 }
 
 // topicMeta — необязательный topic.json внутри директории раздела.
@@ -50,6 +60,7 @@ type topicMeta struct {
 	Title       string `json:"title,omitempty"`
 	Tag         string `json:"tag,omitempty"`
 	Description string `json:"description,omitempty"`
+	Type        string `json:"type,omitempty"`
 	Order       int    `json:"order,omitempty"`
 }
 
@@ -60,17 +71,27 @@ type Task struct {
 	TopicTitle   string   `json:"topicTitle"`
 	TopicTag     string   `json:"topicTag"`
 	Seed         int64    `json:"seed"`
+	Type         string   `json:"type"`
 	Prompt       string   `json:"prompt"`
 	Requirements []string `json:"requirements"`
 	Starter      string   `json:"starter"`
+	Options      []string `json:"options,omitempty"`
+	Snippet      string   `json:"snippet,omitempty"`
+	Placeholder  string   `json:"placeholder,omitempty"`
+	Multiple     bool     `json:"multiple,omitempty"`
 	Difficulty   int      `json:"difficulty"`
 	Ticket       string   `json:"ticket,omitempty"` // подписан сервером при выдаче задания
 
-	id          string
-	testSrc     string
-	skipCompile bool
-	checks      []checkFn
-	subs        map[string]string
+	id            string
+	testSrc       string
+	skipCompile   bool
+	checks        []checkFn
+	subs          map[string]string
+	correct       []int
+	answers       []string
+	explanation   string
+	formatRE      *regexp.Regexp
+	formatMessage string
 }
 
 // checkSpec — декларативное описание одной проверки в JSON.
@@ -94,7 +115,9 @@ type checkSpec struct {
 	Message  string            `json:"message,omitempty"`
 }
 
-// templateSpec — формат файла шаблона задания.
+// templateSpec — формат файла шаблона задания. Набор полей зависит от типа
+// раздела: code использует checks/testFile, quiz — options/correct, text —
+// snippet/answers/format.
 type templateSpec struct {
 	Difficulty   int              `json:"difficulty,omitempty"`
 	Prompt       string           `json:"prompt"`
@@ -104,20 +127,38 @@ type templateSpec struct {
 	SkipCompile  bool             `json:"skipCompile,omitempty"`
 	Checks       []checkSpec      `json:"checks"`
 	Values       []map[string]any `json:"values,omitempty"`
+
+	Options     []string `json:"options,omitempty"`
+	Correct     []int    `json:"correct,omitempty"`
+	Snippet     string   `json:"snippet,omitempty"`
+	Answers     []string `json:"answers,omitempty"`
+	Placeholder string   `json:"placeholder,omitempty"`
+	Explanation string   `json:"explanation,omitempty"`
+	Format      string   `json:"format,omitempty"`
+	FormatError string   `json:"formatError,omitempty"`
 }
 
 // taskTemplate — шаблон, загруженный и проверенный на всех наборах values.
 type taskTemplate struct {
-	id           string
-	topic        string
-	difficulty   int
-	prompt       string
-	requirements []string
-	starter      string
-	skipCompile  bool
-	checks       []checkSpec
-	testRaw      string
-	values       []map[string]any
+	id            string
+	topic         string
+	kind          string
+	difficulty    int
+	prompt        string
+	requirements  []string
+	starter       string
+	skipCompile   bool
+	checks        []checkSpec
+	testRaw       string
+	values        []map[string]any
+	options       []string
+	correct       []int
+	snippet       string
+	answers       []string
+	placeholder   string
+	explanation   string
+	formatRE      *regexp.Regexp
+	formatMessage string
 
 	// static заполнен, если в шаблоне нет подстановок: тогда результат
 	// можно собрать один раз на старте.
@@ -163,6 +204,7 @@ func LoadRegistry(fsys fs.FS) (*Registry, error) {
 			Title:       title,
 			Tag:         id,
 			Description: "Задания раздела «" + title + "».",
+			Type:        taskTypeCode,
 		}
 		order := 0
 
@@ -181,6 +223,13 @@ func LoadRegistry(fsys fs.FS) (*Registry, error) {
 			}
 			if strings.TrimSpace(tm.Description) != "" {
 				meta.Description = strings.TrimSpace(tm.Description)
+			}
+			if strings.TrimSpace(tm.Type) != "" {
+				kind, err := parseTaskType(tm.Type)
+				if err != nil {
+					return nil, fmt.Errorf("%s/topic.json: %w", id, err)
+				}
+				meta.Type = kind
 			}
 			order = tm.Order
 		case !errors.Is(err, fs.ErrNotExist):
@@ -208,6 +257,7 @@ func LoadRegistry(fsys fs.FS) (*Registry, error) {
 		Title:       "Общая тренировка",
 		Tag:         "mix",
 		Description: "Задания из всех разделов вперемешку — проверка на прочность.",
+		Type:        topicTypeMixed,
 	}
 	reg.topics = append(reg.topics, mixed)
 	reg.topicIndex[mixed.ID] = mixed
@@ -237,7 +287,7 @@ func LoadRegistry(fsys fs.FS) (*Registry, error) {
 			if err := decodeStrict(data, &spec); err != nil {
 				return nil, fmt.Errorf("%s/%s: %w", sec.id, name, err)
 			}
-			tmpl, err := reg.compileTemplate(fsys, sec.id, id, spec)
+			tmpl, err := reg.compileTemplate(fsys, sec.id, sec.meta.Type, id, spec)
 			if err != nil {
 				return nil, fmt.Errorf("%s/%s: %w", sec.id, name, err)
 			}
@@ -264,6 +314,31 @@ func titleFromID(id string) string {
 	return string(r)
 }
 
+// normalizeTextAnswer приводит свободный ответ к каноническому виду:
+// регистр и пробелы не важны, обрамляющие кавычки/бэктики отбрасываются.
+func normalizeTextAnswer(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	s = strings.Trim(s, "`\"'")
+	return strings.Join(strings.Fields(s), "")
+}
+
+// formatTextAnswerCandidate убирает пробелы по краям и обрамляющие
+// кавычки/бэктики, чтобы ответ в бэктиках проходил проверку формата.
+func formatTextAnswerCandidate(s string) string {
+	s = strings.TrimSpace(s)
+	return strings.TrimSpace(strings.Trim(s, "`\"'"))
+}
+
+func parseTaskType(raw string) (string, error) {
+	kind := strings.ToLower(strings.TrimSpace(raw))
+	switch kind {
+	case taskTypeCode, taskTypeQuiz, taskTypeText:
+		return kind, nil
+	default:
+		return "", fmt.Errorf("неизвестный тип раздела %q (допустимы code, quiz, text)", raw)
+	}
+}
+
 func decodeStrict(data []byte, dst any) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
@@ -276,7 +351,7 @@ func decodeStrict(data []byte, dst any) error {
 	return nil
 }
 
-func (r *Registry) compileTemplate(fsys fs.FS, topic, id string, spec templateSpec) (*taskTemplate, error) {
+func (r *Registry) compileTemplate(fsys fs.FS, topic, kind, id string, spec templateSpec) (*taskTemplate, error) {
 	if strings.TrimSpace(spec.Prompt) == "" {
 		return nil, errors.New("пустой prompt")
 	}
@@ -287,12 +362,31 @@ func (r *Registry) compileTemplate(fsys fs.FS, topic, id string, spec templateSp
 	if difficulty < 1 || difficulty > 5 {
 		return nil, errors.New("difficulty должна быть от 1 до 5")
 	}
-	if len(spec.Checks) == 0 {
+	if err := validateTemplateFields(kind, spec); err != nil {
+		return nil, err
+	}
+	if kind == taskTypeCode && len(spec.Checks) == 0 {
 		return nil, errors.New("нет ни одной проверки")
 	}
 
+	var formatRE *regexp.Regexp
+	formatMessage := strings.TrimSpace(spec.FormatError)
+	if kind == taskTypeText && formatMessage == "" {
+		formatMessage = "Ответ не соответствует требуемому формату."
+	}
+	if kind == taskTypeText && (strings.Contains(spec.Format, "{{") || strings.Contains(spec.FormatError, "{{")) {
+		return nil, errors.New("format и formatError не поддерживают подстановки")
+	}
+	if kind == taskTypeText && strings.TrimSpace(spec.Format) != "" {
+		re, err := regexp.Compile(spec.Format)
+		if err != nil {
+			return nil, fmt.Errorf("некорректное регулярное выражение format: %w", err)
+		}
+		formatRE = re
+	}
+
 	var testRaw string
-	if strings.TrimSpace(spec.TestFile) != "" {
+	if kind == taskTypeCode && strings.TrimSpace(spec.TestFile) != "" {
 		if !fs.ValidPath(spec.TestFile) || strings.Contains(spec.TestFile, "..") {
 			return nil, fmt.Errorf("некорректное имя файла тестов %q", spec.TestFile)
 		}
@@ -308,18 +402,27 @@ func (r *Registry) compileTemplate(fsys fs.FS, topic, id string, spec templateSp
 		values = []map[string]any{{}}
 	}
 	tmpl := &taskTemplate{
-		id:           id,
-		topic:        topic,
-		difficulty:   difficulty,
-		prompt:       spec.Prompt,
-		requirements: spec.Requirements,
-		starter:      spec.Starter,
-		skipCompile:  spec.SkipCompile,
-		checks:       spec.Checks,
-		testRaw:      testRaw,
-		values:       values,
+		id:            id,
+		topic:         topic,
+		kind:          kind,
+		difficulty:    difficulty,
+		prompt:        spec.Prompt,
+		requirements:  spec.Requirements,
+		starter:       spec.Starter,
+		skipCompile:   spec.SkipCompile,
+		checks:        spec.Checks,
+		testRaw:       testRaw,
+		values:        values,
+		options:       spec.Options,
+		correct:       spec.Correct,
+		snippet:       spec.Snippet,
+		answers:       spec.Answers,
+		placeholder:   spec.Placeholder,
+		explanation:   spec.Explanation,
+		formatRE:      formatRE,
+		formatMessage: formatMessage,
 	}
-	if tmpl.starter == "" {
+	if kind == taskTypeCode && tmpl.starter == "" {
 		tmpl.starter = defaultStarter
 	}
 
@@ -327,6 +430,9 @@ func (r *Registry) compileTemplate(fsys fs.FS, topic, id string, spec templateSp
 	if len(keys) == 0 {
 		rendered, err := renderTemplate(tmpl, map[string]string{})
 		if err != nil {
+			return nil, err
+		}
+		if err := validateRenderedTemplate(kind, rendered, spec.Correct, formatRE); err != nil {
 			return nil, err
 		}
 		checks, err := compileChecks(rendered.checks)
@@ -357,6 +463,9 @@ func (r *Registry) compileTemplate(fsys fs.FS, topic, id string, spec templateSp
 		if err != nil {
 			return nil, fmt.Errorf("values[%d]: %w", i, err)
 		}
+		if err := validateRenderedTemplate(kind, rendered, spec.Correct, formatRE); err != nil {
+			return nil, fmt.Errorf("values[%d]: %w", i, err)
+		}
 		if _, err := compileChecks(rendered.checks); err != nil {
 			return nil, fmt.Errorf("values[%d]: %w", i, err)
 		}
@@ -365,6 +474,94 @@ func (r *Registry) compileTemplate(fsys fs.FS, topic, id string, spec templateSp
 		}
 	}
 	return tmpl, nil
+}
+
+// validateTemplateFields не даёт смешивать форматы заданий и молча
+// игнорировать опечатки в полях другого типа.
+func validateTemplateFields(kind string, spec templateSpec) error {
+	hasTextOnly := spec.Snippet != "" || len(spec.Answers) > 0 || spec.Placeholder != "" ||
+		spec.Format != "" || spec.FormatError != ""
+	hasQuizOnly := len(spec.Options) > 0 || len(spec.Correct) > 0
+	hasCodeOnly := len(spec.Checks) > 0 || spec.TestFile != "" || spec.SkipCompile || spec.Starter != ""
+
+	switch kind {
+	case taskTypeCode:
+		if hasQuizOnly || hasTextOnly || spec.Explanation != "" {
+			return errors.New("поля quiz/text недопустимы для раздела code")
+		}
+	case taskTypeQuiz:
+		if hasCodeOnly || hasTextOnly {
+			return errors.New("для раздела quiz допустимы только options/correct/explanation/requirements и values")
+		}
+		if len(spec.Options) < 2 {
+			return errors.New("quiz: нужно минимум два варианта options")
+		}
+		if len(spec.Correct) == 0 {
+			return errors.New("quiz: не заданы правильные ответы correct")
+		}
+	case taskTypeText:
+		if hasCodeOnly || hasQuizOnly {
+			return errors.New("для раздела text допустимы только snippet/answers/format/explanation/requirements и values")
+		}
+		if len(spec.Answers) == 0 {
+			return errors.New("text: не заданы допустимые ответы answers")
+		}
+	default:
+		return fmt.Errorf("неизвестный тип раздела %q", kind)
+	}
+	return nil
+}
+
+func validateRenderedTemplate(kind string, rendered *renderedTemplate, correct []int, formatRE *regexp.Regexp) error {
+	switch kind {
+	case taskTypeQuiz:
+		if len(rendered.options) < 2 {
+			return errors.New("quiz: нужно минимум два варианта options")
+		}
+		seen := map[string]bool{}
+		for i, option := range rendered.options {
+			text := strings.TrimSpace(option)
+			if text == "" {
+				return fmt.Errorf("quiz: пустой вариант options[%d]", i)
+			}
+			if seen[text] {
+				return fmt.Errorf("quiz: повторяющийся вариант %q", text)
+			}
+			seen[text] = true
+		}
+		if len(correct) == 0 {
+			return errors.New("quiz: не заданы правильные ответы correct")
+		}
+		seenIdx := map[int]bool{}
+		for _, idx := range correct {
+			if idx < 0 || idx >= len(rendered.options) {
+				return fmt.Errorf("quiz: correct[%d] вне диапазона options", idx)
+			}
+			if seenIdx[idx] {
+				return fmt.Errorf("quiz: correct содержит повтор %d", idx)
+			}
+			seenIdx[idx] = true
+		}
+	case taskTypeText:
+		if len(rendered.answers) == 0 {
+			return errors.New("text: не заданы допустимые ответы answers")
+		}
+		seen := map[string]bool{}
+		for i, answer := range rendered.answers {
+			key := normalizeTextAnswer(answer)
+			if key == "" {
+				return fmt.Errorf("text: пустой ответ answers[%d]", i)
+			}
+			if seen[key] {
+				return fmt.Errorf("text: повторяющийся ответ %q", answer)
+			}
+			if formatRE != nil && !formatRE.MatchString(formatTextAnswerCandidate(answer)) {
+				return fmt.Errorf("text: ответ %q не соответствует формату format", answer)
+			}
+			seen[key] = true
+		}
+	}
+	return nil
 }
 
 func renderTemplate(tmpl *taskTemplate, subs map[string]string) (*renderedTemplate, error) {
@@ -384,6 +581,26 @@ func renderTemplate(tmpl *taskTemplate, subs map[string]string) (*renderedTempla
 	if err != nil {
 		return nil, err
 	}
+	options, err := expandStringSlice(tmpl.options, subs)
+	if err != nil {
+		return nil, err
+	}
+	answers, err := expandStringSlice(tmpl.answers, subs)
+	if err != nil {
+		return nil, err
+	}
+	snippet, err := expand(tmpl.snippet, subs)
+	if err != nil {
+		return nil, err
+	}
+	placeholder, err := expand(tmpl.placeholder, subs)
+	if err != nil {
+		return nil, err
+	}
+	explanation, err := expand(tmpl.explanation, subs)
+	if err != nil {
+		return nil, err
+	}
 	checks := make([]checkSpec, 0, len(tmpl.checks))
 	for _, spec := range tmpl.checks {
 		rendered, err := renderCheck(spec, subs)
@@ -398,6 +615,11 @@ func renderTemplate(tmpl *taskTemplate, subs map[string]string) (*renderedTempla
 		starter:      starter,
 		checks:       checks,
 		testSrc:      testSrc,
+		options:      options,
+		answers:      answers,
+		snippet:      snippet,
+		placeholder:  placeholder,
+		explanation:  explanation,
 	}, nil
 }
 
@@ -441,6 +663,17 @@ func (r *Registry) topicByID(id string) Topic {
 	return Topic{ID: id, Title: id, Tag: id}
 }
 
+// taskKind возвращает тип задания, которое будет выбрано для темы и seed.
+// Нужен API, чтобы не занимать слот компилятора локальными проверками.
+func (r *Registry) taskKind(topic string, seed int64) string {
+	templates := r.byTopic[topic]
+	if len(templates) == 0 {
+		return ""
+	}
+	rnd := rand.New(rand.NewSource(seed))
+	return templates[rnd.Intn(len(templates))].kind
+}
+
 // genTask детерминированно строит задание по теме и seed: выбирает шаблон,
 // набор values и рандомизирует директивы тем же seed.
 func (r *Registry) genTask(topic string, seed int64) *Task {
@@ -464,16 +697,29 @@ func (r *Registry) renderTask(tmpl *taskTemplate, seed int64, rnd *rand.Rand) (*
 	meta := r.topicByID(tmpl.topic)
 
 	task := &Task{
-		Topic:        meta.ID,
-		TopicTitle:   meta.Title,
-		TopicTag:     meta.Tag,
-		Seed:         seed,
-		Prompt:       tmpl.prompt,
-		Requirements: tmpl.requirements,
-		Starter:      tmpl.starter,
-		Difficulty:   tmpl.difficulty,
-		id:           tmpl.topic + "/" + tmpl.id,
-		skipCompile:  tmpl.skipCompile,
+		Topic:         meta.ID,
+		TopicTitle:    meta.Title,
+		TopicTag:      meta.Tag,
+		Seed:          seed,
+		Type:          tmpl.kind,
+		Prompt:        tmpl.prompt,
+		Requirements:  tmpl.requirements,
+		Starter:       tmpl.starter,
+		Options:       append([]string(nil), tmpl.options...),
+		Snippet:       tmpl.snippet,
+		Placeholder:   tmpl.placeholder,
+		Multiple:      len(tmpl.correct) > 1,
+		Difficulty:    tmpl.difficulty,
+		id:            tmpl.topic + "/" + tmpl.id,
+		skipCompile:   tmpl.skipCompile,
+		correct:       append([]int(nil), tmpl.correct...),
+		answers:       append([]string(nil), tmpl.answers...),
+		explanation:   tmpl.explanation,
+		formatRE:      tmpl.formatRE,
+		formatMessage: tmpl.formatMessage,
+	}
+	if task.Type == "" {
+		task.Type = taskTypeCode
 	}
 
 	if tmpl.static != nil {
@@ -498,6 +744,11 @@ func (r *Registry) renderTask(tmpl *taskTemplate, seed int64, rnd *rand.Rand) (*
 	task.Prompt = rendered.prompt
 	task.Requirements = rendered.requirements
 	task.Starter = rendered.starter
+	task.Options = rendered.options
+	task.Snippet = rendered.snippet
+	task.Placeholder = rendered.placeholder
+	task.answers = rendered.answers
+	task.explanation = rendered.explanation
 	task.checks = checks
 	task.testSrc = rendered.testSrc
 	task.subs = subs

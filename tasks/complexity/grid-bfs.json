@@ -1,0 +1,17 @@
+{
+  "difficulty": 3,
+  "prompt": "Оцени временную сложность поиска кратчайшего пути в решётке `n × n` алгоритмом BFS.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "type Point struct{ r, c int }\n\nfunc ShortestPath(grid [][]int) int {\n\tn := len(grid)\n\tif n == 0 || grid[0][0] == 1 {\n\t\treturn -1\n\t}\n\tdist := make([][]int, n)\n\tfor i := range dist {\n\t\tdist[i] = make([]int, n)\n\t\tfor j := range dist[i] {\n\t\t\tdist[i][j] = -1\n\t\t}\n\t}\n\tdirs := [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}\n\tqueue := []Point{{0, 0}}\n\tdist[0][0] = 0\n\tfor len(queue) > 0 {\n\t\tp := queue[0]\n\t\tqueue = queue[1:]\n\t\tif p.r == n-1 && p.c == n-1 {\n\t\t\treturn dist[p.r][p.c]\n\t\t}\n\t\tfor _, d := range dirs {\n\t\t\tnr, nc := p.r+d[0], p.c+d[1]\n\t\t\tif nr < 0 || nr >= n || nc < 0 || nc >= n {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tif grid[nr][nc] == 1 || dist[nr][nc] != -1 {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tdist[nr][nc] = dist[p.r][p.c] + 1\n\t\t\tqueue = append(queue, Point{nr, nc})\n\t\t}\n\t}\n\treturn -1\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n^2)",
+    "O(n²)"
+  ],
+  "explanation": "В решётке n×n всего n² клеток, и BFS добавляет каждую клетку в очередь не более одного раза."
+}

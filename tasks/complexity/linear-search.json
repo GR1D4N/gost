@@ -1,0 +1,16 @@
+{
+  "difficulty": 1,
+  "prompt": "Оцени временную сложность линейного поиска элемента `target` в срезе `nums` длины `n`.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func LinearSearch(nums []int, target int) int {\n\tfor i, v := range nums {\n\t\tif v == target {\n\t\t\treturn i\n\t\t}\n\t}\n\treturn -1\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n)"
+  ],
+  "explanation": "В худшем случае просматриваются все n элементов среза."
+}

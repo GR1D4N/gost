@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#000000">
   <title>gost — тренажёр синтаксиса Go</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/styles.css?v=2.1.0">
+  <link rel="stylesheet" href="/styles.css?v=2.2.0">
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -15,7 +15,7 @@
     <button class="brand" id="brandBtn" type="button" aria-label="Вернуться в меню">
       <span class="brand-word">gost<span class="brand-dot">.</span></span>
       <span class="brand-caption">go syntax trainer</span>
-      <span class="brand-version">v2.1</span>
+      <span class="brand-version">v2.2</span>
     </button>
 
     <div class="train-meta hidden" id="trainMeta">
@@ -72,7 +72,7 @@
 
         <div class="section-head">
           <h2>Выбери раздел</h2>
-          <span class="muted">11 тем + общая тренировка</span>
+          <span class="muted" id="topicCount">12 тем + общая тренировка</span>
         </div>
 
         <div class="topic-grid" id="topicGrid" role="list"></div>
@@ -114,28 +114,42 @@
           </div>
         </aside>
 
-        <section class="editor-pane">
-          <div class="editor-head">
-            <div class="file-tab"><span class="file-dot"></span>main.go</div>
-            <button class="btn btn-primary hidden" id="runBtn" type="button">Запустить <span class="key-hint">⌘↵</span></button>
-          </div>
-
-          <div class="editor-shell" id="editorShell">
-            <div class="editor-gutter" aria-hidden="true"><div id="gutterInner">1</div></div>
-            <div class="editor-code">
-              <pre class="highlight" id="highlight" aria-hidden="true"></pre>
-              <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Редактор кода Go"></textarea>
+        <div class="work-pane">
+          <section class="editor-pane" id="editorPane">
+            <div class="editor-head">
+              <div class="file-tab"><span class="file-dot"></span>main.go</div>
+              <button class="btn btn-primary hidden" id="runBtn" type="button">Запустить <span class="key-hint">⌘↵</span></button>
             </div>
-          </div>
 
-          <div class="editor-status">
-            <span id="cursorPos">Ln 1, Col 1</span>
-            <span class="status-right"><span class="status-dot"></span>Go</span>
-          </div>
+            <div class="editor-shell" id="editorShell">
+              <div class="editor-gutter" aria-hidden="true"><div id="gutterInner">1</div></div>
+              <div class="editor-code">
+                <pre class="highlight" id="highlight" aria-hidden="true"></pre>
+                <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Редактор кода Go"></textarea>
+              </div>
+            </div>
+
+            <div class="editor-status">
+              <span id="cursorPos">Ln 1, Col 1</span>
+              <span class="status-right"><span class="status-dot"></span>Go</span>
+            </div>
+          </section>
+
+          <section class="answer-pane hidden" id="answerPane">
+            <div class="answer-head">
+              <div class="file-tab"><span class="file-dot"></span><span id="answerTab">Ответ</span></div>
+            </div>
+            <div class="answer-body">
+              <div class="snippet-wrap hidden" id="snippetWrap">
+                <div class="section-label">Код</div>
+                <pre class="snippet-code" id="taskSnippet"></pre>
+              </div>
+              <div class="answer-field" id="answerField"></div>
+            </div>
+          </section>
 
           <div class="feedback hidden" id="feedback" role="status" aria-live="polite"></div>
-
-        </section>
+        </div>
       </div>
     </section>
 
@@ -190,7 +204,7 @@
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="/editor.js?v=2.1.0"></script>
-  <script src="/app.js?v=2.1.0"></script>
+  <script src="/editor.js?v=2.2.0"></script>
+  <script src="/app.js?v=2.2.0"></script>
 </body>
 </html>

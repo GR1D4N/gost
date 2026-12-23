@@ -29,6 +29,8 @@
     closing: false,
     freeMode: false,
     draft: "",
+    answer: "",
+    choices: [],
   };
 
   const FREE_STARTER = 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("hello, gopher")\n}\n';
@@ -45,6 +47,13 @@
     brandBtn: $("brandBtn"),
     freeModeBtn: $("freeModeBtn"),
     runBtn: $("runBtn"),
+    editorPane: $("editorPane"),
+    answerPane: $("answerPane"),
+    answerTab: $("answerTab"),
+    answerField: $("answerField"),
+    snippetWrap: $("snippetWrap"),
+    taskSnippet: $("taskSnippet"),
+    topicCount: $("topicCount"),
     topNote: $("topNote"),
     trainMeta: $("trainMeta"),
     metaTopic: $("metaTopic"),
@@ -206,6 +215,8 @@
         failedChecks: state.failedChecks,
         elapsedMs: Math.max(0, performance.now() - state.taskStart),
         draft: editor ? editor.getValue() : state.draft || "",
+        answer: state.answer || "",
+        choices: Array.isArray(state.choices) ? state.choices : [],
         savedAt: Date.now(),
       };
       window.localStorage.setItem(TRAINING_STORAGE_KEY, JSON.stringify(snap));
@@ -265,6 +276,8 @@
     await loadTask(state.index, {
       restoreElapsedMs: snap.elapsedMs || 0,
       draft: typeof snap.draft === "string" ? snap.draft : "",
+      answer: typeof snap.answer === "string" ? snap.answer : "",
+      choices: Array.isArray(snap.choices) ? snap.choices : [],
       attempts: snap.attempts || 0,
       failedChecks: snap.failedChecks || 0,
     });
@@ -529,6 +542,9 @@
     hideTopNote();
 
     showScreen("train");
+    els.editorPane.classList.remove("hidden");
+    els.answerPane.classList.add("hidden");
+    els.answerField.innerHTML = "";
     editor.setReadOnly(false);
     editor.setValue(FREE_STARTER);
     editor.focus();
@@ -640,6 +656,98 @@
     els.taskDiff.title = "Сложность: " + level + " из 3";
   }
 
+  function taskType(task) {
+    return (task && task.type) || "code";
+  }
+
+  function scheduleTrainingSave() {
+    if (saveDraftTimer) clearTimeout(saveDraftTimer);
+    saveDraftTimer = setTimeout(saveTrainingState, 300);
+  }
+
+  function selectedChoices() {
+    if (!els.answerField) return [];
+    return Array.from(
+      els.answerField.querySelectorAll('input[type="checkbox"]:checked, input[type="radio"]:checked')
+    )
+      .map((el) => parseInt(el.value, 10))
+      .filter((n) => Number.isInteger(n));
+  }
+
+  function setAnswerDisabled(disabled) {
+    if (!els.answerField) return;
+    els.answerField.querySelectorAll("input").forEach((el) => {
+      el.disabled = disabled;
+    });
+  }
+
+  function focusAnswer() {
+    const input = document.getElementById("answerInput");
+    if (input) {
+      input.focus();
+      return;
+    }
+    const option = els.answerField.querySelector("input");
+    if (option) option.focus();
+  }
+
+  function renderAnswerPane(task) {
+    const type = taskType(task);
+    const snippet = task.snippet || "";
+    els.taskSnippet.innerHTML =
+      typeof window.highlightGo === "function" ? window.highlightGo(snippet) : escapeHtml(snippet);
+    els.snippetWrap.classList.toggle("hidden", !snippet);
+    els.answerTab.textContent = type === "quiz" ? "Выбери ответ" : "Свободный ответ";
+
+    if (type === "quiz") {
+      const multiple = !!task.multiple;
+      const selected = new Set(state.choices || []);
+      const options = Array.isArray(task.options) ? task.options : [];
+      const inputType = multiple ? "checkbox" : "radio";
+      els.answerField.innerHTML =
+        '<div class="quiz-options" role="' +
+        (multiple ? "group" : "radiogroup") +
+        '" aria-label="Варианты ответа">' +
+        options
+          .map((option, index) => {
+            const id = "quizOption" + index;
+            const checked = selected.has(index) ? " checked" : "";
+            return (
+              '<label class="quiz-option" for="' +
+              id +
+              '"><input type="' +
+              inputType +
+              '" id="' +
+              id +
+              '" name="quizOption" value="' +
+              index +
+              '"' +
+              checked +
+              '><span class="quiz-mark" aria-hidden="true"></span><span class="quiz-text">' +
+              formatInline(option) +
+              "</span></label>"
+            );
+          })
+          .join("") +
+        "</div>";
+      if (multiple) {
+        const hint = document.createElement("div");
+        hint.className = "answer-hint";
+        hint.textContent = "Можно выбрать несколько вариантов.";
+        els.answerField.appendChild(hint);
+      }
+    } else {
+      els.answerField.innerHTML =
+        '<div class="answer-hint">Введи ответ:</div><div class="answer-input-wrap"><input type="text" id="answerInput" class="answer-input" ' +
+        'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ' +
+        'maxlength="1024" placeholder="' +
+        escapeHtml(task.placeholder || "Введи ответ") +
+        '" value="' +
+        escapeHtml(state.answer || "") +
+        '"></div>';
+    }
+  }
+
   async function loadTask(index, opts) {
     opts = opts || {};
     if (index >= state.tasks.length) {
@@ -691,9 +799,21 @@
     els.skipBtn.disabled = false;
     els.nextBtn.classList.add("hidden");
 
-    editor.setReadOnly(false);
-    editor.setValue(typeof opts.draft === "string" && opts.draft ? opts.draft : task.starter || "package main\n\n");
-    editor.focus();
+    const type = taskType(task);
+    if (type === "code") {
+      els.editorPane.classList.remove("hidden");
+      els.answerPane.classList.add("hidden");
+      editor.setReadOnly(false);
+      editor.setValue(typeof opts.draft === "string" && opts.draft ? opts.draft : task.starter || "package main\n\n");
+      editor.focus();
+    } else {
+      state.answer = typeof opts.answer === "string" ? opts.answer : "";
+      state.choices = Array.isArray(opts.choices) ? opts.choices.slice() : [];
+      els.editorPane.classList.add("hidden");
+      els.answerPane.classList.remove("hidden");
+      renderAnswerPane(task);
+      focusAnswer();
+    }
     startTimer();
     if (opts.restoreElapsedMs) {
       state.taskStart = performance.now() - opts.restoreElapsedMs;
@@ -736,11 +856,44 @@
       await goNext();
       return;
     }
-    const code = editor.getValue();
-    if (!code.trim()) {
-      showFeedback("error", "Пустой код", ["Напиши решение в редакторе и попробуй снова."]);
-      editor.focus();
-      return;
+    const task = state.current;
+    if (!task) return;
+    const type = taskType(task);
+    const payload = {
+      topic: task.topic,
+      seed: task.seed,
+      ticket: task.ticket || "",
+    };
+
+    if (type === "code") {
+      const code = editor.getValue();
+      if (!code.trim()) {
+        showFeedback("error", "Пустой код", ["Напиши решение в редакторе и попробуй снова."]);
+        editor.focus();
+        return;
+      }
+      payload.code = code;
+    } else if (type === "quiz") {
+      const choices = selectedChoices();
+      if (!choices.length) {
+        showFeedback(
+          "error",
+          "Ответ не выбран",
+          [task.multiple ? "Отметь хотя бы один вариант." : "Выбери один из вариантов."]
+        );
+        focusAnswer();
+        return;
+      }
+      payload.selected = choices;
+    } else {
+      const input = document.getElementById("answerInput");
+      const answer = input ? input.value : "";
+      if (!answer.trim()) {
+        showFeedback("error", "Пустой ответ", ["Напиши ответ и попробуй снова."]);
+        if (input) input.focus();
+        return;
+      }
+      payload.answer = answer;
     }
 
     state.checking = true;
@@ -749,18 +902,24 @@
     els.checkBtn.disabled = true;
     els.checkBtn.textContent = "Проверяю…";
     els.skipBtn.disabled = true;
-    editor.setReadOnly(true);
+    if (type === "code") editor.setReadOnly(true);
+    else setAnswerDisabled(true);
+
+    const unlock = () => {
+      if (type === "code") {
+        editor.setReadOnly(false);
+        editor.focus();
+      } else {
+        setAnswerDisabled(false);
+        focusAnswer();
+      }
+    };
 
     try {
       const data = await api("/api/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          topic: state.current.topic,
-          seed: state.current.seed,
-          ticket: state.current.ticket || "",
-          code: code,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (data.ok) {
@@ -780,17 +939,19 @@
             ? "с первой попытки"
             : "попыток: " + state.attempts) +
           (typeof data.durationMs === "number" ? " · проверка " + formatDuration(data.durationMs) : "");
+        const details = data.explanation ? [data.explanation] : [];
 
         showFeedback(
           "success",
           first ? "Верно. Задание засчитано." : "Верно. Задание засчитано.",
-          [],
+          details,
           meta
         );
 
         els.checkBtn.classList.add("hidden");
         els.skipBtn.classList.add("hidden");
         els.nextBtn.classList.remove("hidden");
+        if (type !== "code") setAnswerDisabled(true);
         els.nextBtn.focus();
       } else if (data.status === "unavailable") {
         // Сбой инфраструктуры — не ошибка студента: не штрафуем попытку.
@@ -801,8 +962,7 @@
         els.checkBtn.disabled = false;
         els.checkBtn.textContent = "Повторить проверку";
         els.skipBtn.disabled = false;
-        editor.setReadOnly(false);
-        editor.focus();
+        unlock();
         saveTrainingState();
       } else {
         state.failedChecks += 1;
@@ -811,8 +971,7 @@
         els.checkBtn.disabled = false;
         els.checkBtn.textContent = "Проверить ещё";
         els.skipBtn.disabled = false;
-        editor.setReadOnly(false);
-        editor.focus();
+        unlock();
         saveTrainingState();
       }
     } catch (err) {
@@ -820,8 +979,7 @@
       els.checkBtn.disabled = false;
       els.checkBtn.textContent = "Проверить";
       els.skipBtn.disabled = false;
-      editor.setReadOnly(false);
-      editor.focus();
+      unlock();
     } finally {
       state.checking = false;
       if (!state.solved) {
@@ -1087,6 +1245,8 @@
     els.runBtn.classList.add("hidden");
     els.runBtn.disabled = false;
     els.runBtn.innerHTML = 'Запустить <span class="key-hint">⌘↵</span>';
+    els.editorPane.classList.remove("hidden");
+    els.answerPane.classList.add("hidden");
     els.checkBtn.classList.remove("hidden");
     els.skipBtn.classList.remove("hidden");
     els.nextBtn.classList.add("hidden");
@@ -1142,6 +1302,26 @@
       if (!card) return;
       state.topic = card.dataset.id;
       updateSummary();
+    });
+
+    els.answerField.addEventListener("input", (e) => {
+      const input = e.target.closest("#answerInput");
+      if (!input) return;
+      state.answer = input.value;
+      scheduleTrainingSave();
+    });
+
+    els.answerField.addEventListener("change", (e) => {
+      const input = e.target.closest('input[type="checkbox"], input[type="radio"]');
+      if (!input) return;
+      state.choices = selectedChoices();
+      scheduleTrainingSave();
+    });
+
+    els.answerField.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || !e.target.closest("#answerInput")) return;
+      e.preventDefault();
+      if (!state.checking && !els.finishDialog.open) checkAnswer();
     });
 
     els.sizeOptions.addEventListener("click", (e) => {
@@ -1276,6 +1456,10 @@
       state.topics = data.topics || [];
       if (!state.topics.length) throw new Error("пустой список тем");
       renderTopics();
+      if (els.topicCount) {
+        const count = state.topics.filter((t) => t.id !== "mixed").length;
+        els.topicCount.textContent = count + " " + plural(count, "тема", "темы", "тем") + " + общая тренировка";
+      }
       updateSummary();
       await restoreTrainingState();
     } catch (err) {

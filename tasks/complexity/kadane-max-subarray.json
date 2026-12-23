@@ -1,0 +1,16 @@
+{
+  "difficulty": 2,
+  "prompt": "Оцени временную сложность алгоритма Кадане для поиска максимальной суммы подмассива в срезе `a` длины `n`.",
+  "requirements": [
+    "Оцени временную сложность алгоритма по размеру входа `n`.",
+    "Ответ напиши в формате `O(...)`, например `O(n)`."
+  ],
+  "snippet": "func MaxSubarraySum(a []int) int {\n\tbest, cur := a[0], a[0]\n\tfor i := 1; i < len(a); i++ {\n\t\tif cur < 0 {\n\t\t\tcur = a[i]\n\t\t} else {\n\t\t\tcur += a[i]\n\t\t}\n\t\tif cur > best {\n\t\t\tbest = cur\n\t\t}\n\t}\n\treturn best\n}",
+  "placeholder": "O(...)",
+  "format": "^[Oo]\\(.+\\)$",
+  "formatError": "Ответ должен быть в формате `O(...)`, например `O(n)`.",
+  "answers": [
+    "O(n)"
+  ],
+  "explanation": "Один линейный проход по массиву, на каждом шаге обновляются два значения."
+}

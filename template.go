@@ -23,6 +23,11 @@ type renderedTemplate struct {
 	starter      string
 	checks       []checkSpec
 	testSrc      string
+	options      []string
+	answers      []string
+	snippet      string
+	placeholder  string
+	explanation  string
 }
 
 // resolveValues превращает набор из values в готовые строки подстановки.
@@ -354,8 +359,17 @@ func collectPlaceholders(spec templateSpec, testSrc string) []string {
 	}
 	add(spec.Prompt)
 	add(spec.Starter)
+	add(spec.Snippet)
+	add(spec.Placeholder)
+	add(spec.Explanation)
 	for _, req := range spec.Requirements {
 		add(req)
+	}
+	for _, option := range spec.Options {
+		add(option)
+	}
+	for _, answer := range spec.Answers {
+		add(answer)
 	}
 	add(testSrc)
 	for _, check := range spec.Checks {
